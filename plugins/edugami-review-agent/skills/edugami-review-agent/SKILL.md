@@ -102,9 +102,22 @@ POST /review_tasks/:id/tasks
 Responde **200** con `[{ "id": 1, "state": "done" | "failed", "result": ..., "error": "..." }]`.
 No hay Sidekiq ni `job_id` en esta familia.
 
-**El catálogo completo de acciones está en
-[`reference/review-task-actions.md`](reference/review-task-actions.md)**: 159 acciones en 10
-endpoints, generado desde el código. Si una acción no está ahí, no existe.
+### Abre el archivo que corresponde ANTES de mandar nada
+
+El catálogo está partido por tipo de contenido. Cada archivo trae, por cada acción, qué
+recibe, qué hace y un ejemplo del objeto `task` completo listo para copiar. **Lee el que te
+toca antes de armar el lote**: son 159 acciones y ninguna se adivina por el nombre.
+
+| Si vas a trabajar | Abre |
+|---|---|
+| Una guía o evaluación: nombre, instrucciones, orden de preguntas, formas, PDF | [`reference/review-tasks.md`](reference/review-tasks.md) |
+| El contenido de una pregunta o cápsula: enunciado, alternativas, explicación, rúbrica, etiquetas | [`reference/review-task-sub-resources.md`](reference/review-task-sub-resources.md) |
+| Una planificación de clase, sus bloques, materiales o indicadores | [`reference/review-planning-classes.md`](reference/review-planning-classes.md) |
+| Un plan anual, sus unidades, clases, feriados o distribución horaria | [`reference/review-annual-plans.md`](reference/review-annual-plans.md) |
+| Una presentación y sus slides | [`reference/review-presentations.md`](reference/review-presentations.md) |
+| Una pregunta **ya publicada**: visibilidad, estado, dificultad, título | [`reference/sub-resources.md`](reference/sub-resources.md) |
+
+Si una acción no está en esos archivos, **no existe**: no la inventes.
 
 ### Reglas que tienes que respetar
 
