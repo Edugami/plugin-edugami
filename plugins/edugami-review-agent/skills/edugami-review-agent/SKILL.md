@@ -19,9 +19,14 @@ EDUGAMI_EMAIL     # el correo del agente, del tipo nombre+agente@edugami.pro
 EDUGAMI_PASSWORD  # la contraseña que le entregaron al crear el agente
 ```
 
-La cuenta de agente **no es la cuenta de la persona**. Todo lo que edites queda registrado a
-nombre del agente en el historial de cambios, y desde ahí se sabe de quién es ese agente. No
-uses nunca las credenciales personales de alguien.
+La cuenta de agente **no es la cuenta de la persona**: lo que edites queda a nombre del
+agente, y desde ahí se sabe de quién es ese agente. No uses nunca las credenciales personales
+de alguien.
+
+**Pero el historial de cambios no cubre todo.** Solo existe para guías, evaluaciones y sus
+preguntas —y solo si son contenido Original de la editorial Edugami—. En planificaciones,
+presentaciones y planes anuales **no queda rastro de quién editó qué**. Tenlo presente: ahí tu
+reporte al final es la única traza.
 
 ## 1. Login
 
@@ -130,6 +135,9 @@ GET /review_task_sub_resources/:id/change-history?page=1&page_size=50
 Si editaste un enunciado y buscas la huella en el primero, **no la vas a encontrar**: ese solo
 trae entradas de tipo `ReviewTask`. Los dos exigen permiso de edición, no basta con leer.
 
+**No hay `change-history` para planificaciones, presentaciones ni planes anuales.** No es que
+esté en otra ruta: no existe. Si editas eso, la verificación es releer el GET y comparar.
+
 **Para ubicar la pregunta que te describen en palabras**: si te nombran a una persona, puede
 ser el autor del ítem (`creator` / `author` / `owner`) o un **personaje dentro del enunciado**
 —lo segundo es lo habitual, porque los ítems de una misma guía suelen compartir autor—. Saca
@@ -145,6 +153,23 @@ el texto plano de los enunciados del batch y busca ahí antes de mirar la autor�
 
 Si te piden cambiar "las instrucciones" sin más, mira cuál tiene contenido hoy y si hay dudas
 pregunta antes de escribir: pisar el campo equivocado deja el otro con el texto viejo.
+
+**Las otras familias se leen con su propio GET**, y cada una devuelve el borrador completo
+—bloques, slides o unidades incluidos—, así que no hay un segundo endpoint que paginar:
+
+```bash
+GET /review_planning_classes/:id        # la planificación, con blocks[] y sus materiales
+GET /review_presentations/:id           # la presentación, con slides[]
+GET /reviews/review_annual_plans/:id    # el plan anual, con blocks[] y block_items[]
+```
+
+De ahí sacas los ids que van en las URL de escritura: `blocks[].id` para
+`/review_planning_class_blocks/:id/tasks`, `slides[].id`, etc.
+
+**Ojo con los ids de planificación**, que son tres cosas distintas y suelen confundirse:
+`PlanningClass` (la clase publicada), `ReviewPlanningClass` (su borrador, el que va en
+`/review_planning_classes/:id`) y el `review_task_id` que el borrador trae adentro. Si te dan
+un número suelto, confirma cuál es antes de escribir.
 
 Para abrir un borrador que todavía no existe:
 
@@ -214,6 +239,9 @@ Si una acción no está en esos archivos, **no existe**: no la inventes.
   `updateTagsDistractorAlternative`, `updateBorderStyle`, `updateSourceKind`, `updateStatus`,
   `updateAiReviewed`.
 
+Esa lista habla **solo de preguntas y cápsulas**: las acciones de nivel recurso, de bloques de
+planificación o de plan anual no forkean nada.
+
 **Todo lo que no esté en esa lista forka la pregunta al publicar**: se crea una pregunta nueva
 y la vieja se retira con las respuestas de los alumnos pegadas a ella. `statement`,
 `alternative` y `alternativeCorrect` están justamente fuera de la lista.
@@ -227,13 +255,15 @@ publica. Así que la regla es:
 
 ### Reglas que tienes que respetar
 
-1. **Nunca regeneres un enunciado ni una explicación desde cero.** Son reemplazo total sobre
-   un HTML de KaTeX que no se puede reescribir a mano sin destruir la matemática — y el
+1. **Nunca regeneres desde cero un campo que traiga matemática** —enunciados, explicaciones,
+   alternativas—. Son reemplazo total sobre un HTML de KaTeX que no se puede reescribir a mano
+   sin destruir las fórmulas — y el
    resultado te responde `state: "done"` igual. Lee el string crudo, hazle un reemplazo
    puntual **en memoria**, y antes de mandarlo **cuenta cuántos caracteres difieren** del
    original: si no son exactamente los que querías cambiar, no lo mandes. Comparar solo el
    largo no basta —cambiar una letra por otra lo deja idéntico—; sirve para pillar
-   truncamientos, no sustituciones.
+   truncamientos, no sustituciones. Esto **no** aplica a los campos de prosa libre
+   (descripciones de bloques, instrucciones, objetivos): ahí reescribir entero es lo correcto.
 2. **Verifica el nombre de la acción contra el catálogo antes de mandarla.** Los dispatchers
    de preguntas y cápsulas no validan: una acción mal escrita te responde `state: "done"`, no
    edita nada, y además deja el borrador marcado como modificado y sin revisar.
@@ -279,8 +309,9 @@ aprobada, no que el borrador esté cerrado.
   `state: "done"`: hay acciones que responden eso sin haber escrito nada.
 - Si la acción fue de reemplazo total (un enunciado, una explicación), confirma que **solo**
   cambió lo que querías cambiar y no se perdió el resto del HTML.
-- Revisa el `change-history` que corresponde —el del sub-recurso si editaste contenido— y
-  verifica que tu cambio aparece con tu `user_id`.
+- Si editaste una guía o una pregunta, revisa el `change-history` que corresponde —el del
+  sub-recurso si editaste contenido— y verifica que tu cambio aparece con tu `user_id`. En
+  planificaciones, presentaciones y planes anuales ese endpoint no existe: compara el GET.
 - Si encontraste otros problemas que no te pidieron arreglar, **repórtalos sin tocarlos**.
   Arreglar de más es tan malo como arreglar de menos: quien revisa necesita saber qué cambió.
 - Resume qué acciones mandaste y sobre qué ids, para que quien revise pueda rastrearlo.
