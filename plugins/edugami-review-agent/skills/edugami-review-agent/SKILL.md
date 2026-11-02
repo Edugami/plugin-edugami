@@ -13,7 +13,8 @@ MCP ni SDK: son `curl` y JSON.
 Necesitas tres cosas en el entorno. Si falta alguna, pídesela a la persona y detente.
 
 ```bash
-EDUGAMI_URL       # https://dev.edugami.pro o https://edugami.pro
+EDUGAMI_URL       # https://edugami.pro, https://dev.edugami.pro, o lo que te pasen
+                  # (un localhost para probar también vale)
 EDUGAMI_EMAIL     # el correo del agente, del tipo nombre+agente@edugami.pro
 EDUGAMI_PASSWORD  # la contraseña que le entregaron al crear el agente
 ```
@@ -68,16 +69,82 @@ GET /review_tasks/:id
 # Las preguntas, paginadas. batch_size es OBLIGATORIO: sin él responde [] (no hay default real)
 GET /review_tasks/:id/get-sub-resources-batch?current_batch=0&batch_size=20
 
-# Una pregunta o cápsula suelta
+# Una pregunta o cápsula suelta. El batch de arriba YA trae el contenido completo de todas,
+# así que esto solo hace falta para releer una que acabas de modificar.
 GET /review_task_sub_resources/:id
-
-# El historial de cambios (exige permiso de EDICIÓN, no basta con poder leer)
-GET /review_tasks/:id/change-history?page=1&page_size=50
 ```
 
-**Trampa de ids**: dentro del JSON de un `review_task_sub_resource`, el objeto anidado
-`sub_resource` trae como `id` el id del **borrador**, no el de la pregunta publicada. Esa está
-en el campo hermano `sub_resource_id`. Mandar tasks al id equivocado edita otra cosa.
+**Qué id va en cada URL.** El borrador y la pregunta publicada son dos cosas distintas:
+
+- `id` (el de primer nivel, y también el de `sub_resource.id`) es el del **borrador**, el
+  ReviewTaskSubResource. **Ese es el que va en la URL**, tanto para leer como para mandar tasks.
+- `sub_resource_id` es el de la **pregunta publicada**. Nunca va en estas URLs.
+
+Son números distintos, así que mandarle tasks al equivocado edita otra cosa o falla.
+
+**Envoltorio de las respuestas**, que no es uniforme:
+
+| Endpoint | Devuelve |
+|---|---|
+| `get-sub-resources-batch` | un array pelado, cada ítem con los campos bajo `sub_resource` |
+| `GET /review_task_sub_resources/:id` | un objeto, con los campos bajo `sub_resource` |
+| `change-history` | `{ "data": [...], "pagination": {...} }` |
+| todos los `tasks` | un array pelado de resultados |
+
+**De dónde sacas el valor actual de un campo.** Varias acciones son reemplazo total: antes de
+escribir necesitas leer lo que hay. Dentro de `sub_resource`:
+
+| Campo | Dónde está | Ojo |
+|---|---|---|
+| Enunciado | `sub_resource.statement.content` | `statement` es un **objeto**, no un string. Su hermano `content_md` está deprecado: ignóralo |
+| Explicación | `sub_resource.explanation.content` | igual que el anterior |
+| Alternativas | `sub_resource.alternatives[]` | cada una con `content`, `correct`, `order`, `proto_id` |
+
+El `proto_id` de la alternativa es el que va en `content.proto_id` cuando editas una sola.
+
+**Para leer un enunciado como texto**, el HTML no sirve: un enunciado de matemática son ~16 KB
+donde cada fórmula aparece tres veces (MathML, glifos sueltos y el LaTeX en `data-exp`). Esto
+deja la prosa legible —entre medio quedan restos de los glifos, ignóralos—:
+
+```python
+import re
+
+def texto_plano(html):
+    html = re.sub(r'<span class="math[^"]*">.*?</span></span></span>',
+                  lambda m: ' ' + (re.search(r'data-exp="([^"]*)"', m.group(0)) or ['', ''])[1] + ' ',
+                  html, flags=re.S)
+    html = re.sub(r'<[^>]+>', ' ', html)
+    return re.sub(r'\s+', ' ', html.replace('&nbsp;', ' ')).strip()
+```
+
+**El historial de cambios son dos endpoints distintos, y es fácil mirar el que no es:**
+
+```bash
+# Cambios del recurso: nombre, instrucciones, orden, formas
+GET /review_tasks/:id/change-history?page=1&page_size=50
+
+# Cambios del CONTENIDO de una pregunta o cápsula: enunciado, alternativas, explicación, tags
+GET /review_task_sub_resources/:id/change-history?page=1&page_size=50
+```
+
+Si editaste un enunciado y buscas la huella en el primero, **no la vas a encontrar**: ese solo
+trae entradas de tipo `ReviewTask`. Los dos exigen permiso de edición, no basta con leer.
+
+**Para ubicar la pregunta que te describen en palabras**: si te nombran a una persona, puede
+ser el autor del ítem (`creator` / `author` / `owner`) o un **personaje dentro del enunciado**
+—lo segundo es lo habitual, porque los ítems de una misma guía suelen compartir autor—. Saca
+el texto plano de los enunciados del batch y busca ahí antes de mirar la autoría.
+
+**Los tres campos de instrucciones se confunden**, y suelen venir con el mismo texto:
+
+| Acción | Qué es |
+|---|---|
+| `instructions` | las instrucciones generales del recurso ("Instrucciones al inicio" en el editor) |
+| `instructionsStudents` | las instrucciones dirigidas al alumno |
+| `introduction` | el texto descriptivo que va bajo el título, en la cabecera del recurso |
+
+Si te piden cambiar "las instrucciones" sin más, mira cuál tiene contenido hoy y si hay dudas
+pregunta antes de escribir: pisar el campo equivocado deja el otro con el texto viejo.
 
 Para abrir un borrador que todavía no existe:
 
@@ -88,19 +155,36 @@ GET  /sub_resources/:id/original-review-task-sub-resource   # el borrador de una
 
 ## 4. Escribir
 
-Todo se escribe con lotes de tareas. Mismo contrato en todos los endpoints de review:
+Todo se escribe con lotes de tareas. Mismo contrato en todos los endpoints de review, pero
+**cada acción pertenece a UN endpoint**: el del recurso y el del sub-recurso no comparten
+acciones. El archivo de referencia dice a cuál pertenece cada una.
 
 ```bash
+# Nivel recurso: nombre, instrucciones, orden, formas, PDF
 POST /review_tasks/:id/tasks
-{
-  "tasks": [
-    { "task_id": 1, "action": "statement", "content": { "data": "<p>Nuevo enunciado</p>" } }
-  ]
-}
+{ "tasks": [ { "task_id": 1, "action": "name", "content": { "data": "Guía de logaritmos" } } ] }
+
+# Nivel pregunta o cápsula: enunciado, alternativas, explicación, tags
+POST /review_task_sub_resources/:id/tasks
+{ "tasks": [ { "task_id": 1, "action": "statement", "content": { "data": "<p>...</p>" } } ] }
 ```
 
 Responde **200** con `[{ "id": 1, "state": "done" | "failed", "result": ..., "error": "..." }]`.
-No hay Sidekiq ni `job_id` en esta familia.
+No hay Sidekiq ni `job_id` en esta familia. `result` no siempre viene: muchas acciones lo
+omiten aunque hayan funcionado.
+
+**La respuesta del POST no prueba nada.** Hay acciones que responden `done` sin haber escrito
+(ver regla 2), así que la única evidencia de que tu cambio quedó es volver a leer.
+
+**No armes el JSON a mano en la línea de comandos.** Un enunciado son 16 KB con comillas,
+backslashes de LaTeX y saltos de línea: escápalo con un script y manda el archivo.
+
+```bash
+python3 -c "import json; json.dump(payload, open('/tmp/task.json','w'))"
+curl -s -X POST "$EDUGAMI_URL/review_task_sub_resources/$RTSR_ID/tasks" \
+  -H "Authorization: Bearer $TOKEN" -H "X-CTX-U: $USER_ID" \
+  -H 'Content-Type: application/json' --data-binary @/tmp/task.json
+```
 
 ### Abre el archivo que corresponde ANTES de mandar nada
 
@@ -119,20 +203,49 @@ toca antes de armar el lote**: son 159 acciones y ninguna se adivina por el nomb
 
 Si una acción no está en esos archivos, **no existe**: no la inventes.
 
+### Antes de editar contenido: mira si la guía está en uso
+
+`GET /review_tasks/:id` trae dos campos que deciden si tu edición es inocente o no:
+
+- `has_assignment: true` → esta guía ya está asignada a alumnos.
+- `in_use_safe_actions` → las acciones que se pueden aplicar **en el mismo** sub-recurso aunque
+  haya alumnos con la actividad abierta. Hoy son diez, todas de metadatos o de la explicación:
+  `explanation`, `explanationAlternative`, `updateTitle`, `updateDifficulty`, `updateTags`,
+  `updateTagsDistractorAlternative`, `updateBorderStyle`, `updateSourceKind`, `updateStatus`,
+  `updateAiReviewed`.
+
+**Todo lo que no esté en esa lista forka la pregunta al publicar**: se crea una pregunta nueva
+y la vieja se retira con las respuestas de los alumnos pegadas a ella. `statement`,
+`alternative` y `alternativeCorrect` están justamente fuera de la lista.
+
+Eso no pasa cuando mandas la task —el borrador no toca a nadie— sino cuando una persona
+publica. Así que la regla es:
+
+> Si `has_assignment` es `true` y tu acción **no** está en `in_use_safe_actions`, dilo en tu
+> reporte. Edita si te lo pidieron explícitamente, pero avisa que al publicar esa pregunta se
+> va a forkear. No decidas tú por el que publica.
+
 ### Reglas que tienes que respetar
 
-1. **Verifica el nombre de la acción contra el catálogo antes de mandarla.** Los dispatchers
+1. **Nunca regeneres un enunciado ni una explicación desde cero.** Son reemplazo total sobre
+   un HTML de KaTeX que no se puede reescribir a mano sin destruir la matemática — y el
+   resultado te responde `state: "done"` igual. Lee el string crudo, hazle un reemplazo
+   puntual **en memoria**, y antes de mandarlo **cuenta cuántos caracteres difieren** del
+   original: si no son exactamente los que querías cambiar, no lo mandes. Comparar solo el
+   largo no basta —cambiar una letra por otra lo deja idéntico—; sirve para pillar
+   truncamientos, no sustituciones.
+2. **Verifica el nombre de la acción contra el catálogo antes de mandarla.** Los dispatchers
    de preguntas y cápsulas no validan: una acción mal escrita te responde `state: "done"`, no
    edita nada, y además deja el borrador marcado como modificado y sin revisar.
-2. **El lote no es atómico.** Se commitea tarea por tarea y corta en la primera que falla.
+3. **El lote no es atómico.** Se commitea tarea por tarea y corta en la primera que falla.
    Manda lotes cortos y vuelve a leer el borrador si algo falló.
-3. **No uses `publish`.** Reescribe el recurso vivo, puede forkear preguntas que ya tienen
+4. **No uses `publish`.** Reescribe el recurso vivo, puede forkear preguntas que ya tienen
    respuestas de alumnos y dispara la regeneración de PDFs. Publicar lo decide una persona.
-4. **No uses `updateAllInfo`.** Tiene un bug conocido: los cambios de enunciado y explicación
+5. **No uses `updateAllInfo`.** Tiene un bug conocido: los cambios de enunciado y explicación
    por esa vía no quedan en el historial. Usa `statement` y `explanation` por separado.
-5. **No uses `updateSubType` con `"Statement"`** en una cápsula: borra todas sus preguntas.
-6. `removeSubResource` lee el id desde `task.id`, no desde `content.data`. Es la única.
-7. `updateTags` espera `content.data = { "tags": [...] }` en preguntas y cápsulas, pero un
+6. **No uses `updateSubType` con `"Statement"`** en una cápsula: borra todas sus preguntas.
+7. `removeSubResource` lee el id desde `task.id`, no desde `content.data`. Es la única.
+8. `updateTags` espera `content.data = { "tags": [...] }` en preguntas y cápsulas, pero un
    array pelado en planificaciones y planes anuales.
 
 ## 5. El banco de preguntas
@@ -151,8 +264,23 @@ de Edugami, pero para **editar** necesita un ShareSetting con permiso `Edit` sob
 No intentes rodearlo: dile a la persona que te comparta el recurso desde la plataforma y
 espera.
 
+## Después de editar
+
+Una edición legítima deja el borrador con `is_modified: true`. **Eso es lo correcto y así se
+queda**: es la marca de que hay cambios sin publicar. No mandes `updateStatus` ni
+`updateAiReviewed` para "dejarlo como estaba" — esos los maneja la persona que revisa.
+
+Que el ReviewTask esté en `Approved` tampoco te frena: significa que la versión publicada está
+aprobada, no que el borrador esté cerrado.
+
 ## Antes de entregar
 
-- Vuelve a leer lo que editaste y confirma que el cambio está ahí; no confíes en `state: "done"`.
-- Resume qué tareas mandaste y sobre qué ids, para que quien revise pueda rastrearlo en el
-  historial de cambios.
+- Vuelve a leer lo que editaste y compáralo con lo que tenías antes. No confíes en
+  `state: "done"`: hay acciones que responden eso sin haber escrito nada.
+- Si la acción fue de reemplazo total (un enunciado, una explicación), confirma que **solo**
+  cambió lo que querías cambiar y no se perdió el resto del HTML.
+- Revisa el `change-history` que corresponde —el del sub-recurso si editaste contenido— y
+  verifica que tu cambio aparece con tu `user_id`.
+- Si encontraste otros problemas que no te pidieron arreglar, **repórtalos sin tocarlos**.
+  Arreglar de más es tan malo como arreglar de menos: quien revisa necesita saber qué cambió.
+- Resume qué acciones mandaste y sobre qué ids, para que quien revise pueda rastrearlo.
