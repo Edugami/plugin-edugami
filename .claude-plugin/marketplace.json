@@ -1,0 +1,15 @@
+{
+  "name": "edugami",
+  "owner": {
+    "name": "Edugami",
+    "url": "https://github.com/Edugami"
+  },
+  "plugins": [
+    {
+      "name": "edugami-review-agent",
+      "source": "./plugins/edugami-review-agent",
+      "description": "Trabajar los recursos de Edugami (Review Tasks, preguntas, planificaciones) desde la terminal contra la API, con una cuenta de agente.",
+      "version": "0.1.0"
+    }
+  ]
+}
