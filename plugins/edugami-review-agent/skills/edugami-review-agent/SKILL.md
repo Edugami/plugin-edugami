@@ -228,30 +228,37 @@ toca antes de armar el lote**: son 159 acciones y ninguna se adivina por el nomb
 
 Si una acción no está en esos archivos, **no existe**: no la inventes.
 
-### Antes de editar contenido: mira si la guía está en uso
+### NO edites una pregunta que ya tiene respuestas
 
-`GET /review_tasks/:id` trae dos campos que deciden si tu edición es inocente o no:
+Esto no se negocia: **una pregunta que los alumnos ya abrieron o respondieron se edita en la
+plataforma, no por la API.** Ahí el profesor ve las consecuencias antes de confirmar; tú no.
 
-- `has_assignment: true` → esta guía ya está asignada a alumnos.
-- `in_use_safe_actions` → las acciones que se pueden aplicar **en el mismo** sub-recurso aunque
-  haya alumnos con la actividad abierta. Hoy son diez, todas de metadatos o de la explicación:
-  `explanation`, `explanationAlternative`, `updateTitle`, `updateDifficulty`, `updateTags`,
-  `updateTagsDistractorAlternative`, `updateBorderStyle`, `updateSourceKind`, `updateStatus`,
-  `updateAiReviewed`.
+Cada pregunta del batch trae su propio diagnóstico:
 
-Esa lista habla **solo de preguntas y cápsulas**: las acciones de nivel recurso, de bloques de
+```json
+"conflicts": {
+  "types": { "assignments_in_use": { "present": true, "count": 3 }, "...": "..." },
+  "has_blocking": true
+}
+```
+
+**Si `conflicts.has_blocking` es `true`, no mandes ninguna task sobre esa pregunta.** Dilo en
+tu reporte, con el `count`, y deriva: *"la pregunta X tiene respuestas de alumnos, ese cambio
+hay que hacerlo desde la plataforma"*. No lo hagas igual aunque te lo pidan: quien te lo pide
+casi nunca sabe que la pregunta está en uso.
+
+El motivo: al publicar, esa edición **forka** la pregunta —nace una nueva y la vieja se retira
+con las respuestas pegadas a ella—. Lo decide `in_use_safe_actions`, que llega en
+`GET /review_tasks/:id`: las diez acciones de esa lista no forkean, todo lo demás sí. Esa
+lista habla solo de preguntas y cápsulas; las acciones de nivel recurso, de bloques de
 planificación o de plan anual no forkean nada.
 
-**Todo lo que no esté en esa lista forka la pregunta al publicar**: se crea una pregunta nueva
-y la vieja se retira con las respuestas de los alumnos pegadas a ella. `statement`,
-`alternative` y `alternativeCorrect` están justamente fuera de la lista.
+`has_assignment: true` en el `GET /review_tasks/:id` te dice que la guía está asignada, pero
+es del recurso entero: no todas sus preguntas tienen respuestas. El que manda es el
+`conflicts` de cada pregunta.
 
-Eso no pasa cuando mandas la task —el borrador no toca a nadie— sino cuando una persona
-publica. Así que la regla es:
-
-> Si `has_assignment` es `true` y tu acción **no** está en `in_use_safe_actions`, dilo en tu
-> reporte. Edita si te lo pidieron explícitamente, pero avisa que al publicar esa pregunta se
-> va a forkear. No decidas tú por el que publica.
+Las preguntas sin conflicto —y los campos del recurso: nombre, instrucciones, portada— los
+editas normal.
 
 ### Reglas que tienes que respetar
 
@@ -264,18 +271,20 @@ publica. Así que la regla es:
    largo no basta —cambiar una letra por otra lo deja idéntico—; sirve para pillar
    truncamientos, no sustituciones. Esto **no** aplica a los campos de prosa libre
    (descripciones de bloques, instrucciones, objetivos): ahí reescribir entero es lo correcto.
-2. **Verifica el nombre de la acción contra el catálogo antes de mandarla.** Los dispatchers
+2. **Nunca edites una pregunta con `conflicts.has_blocking`.** Es la regla de más arriba y
+   es la única que no admite excepción: eso se hace en la plataforma.
+3. **Verifica el nombre de la acción contra el catálogo antes de mandarla.** Los dispatchers
    de preguntas y cápsulas no validan: una acción mal escrita te responde `state: "done"`, no
    edita nada, y además deja el borrador marcado como modificado y sin revisar.
-3. **El lote no es atómico.** Se commitea tarea por tarea y corta en la primera que falla.
+4. **El lote no es atómico.** Se commitea tarea por tarea y corta en la primera que falla.
    Manda lotes cortos y vuelve a leer el borrador si algo falló.
-4. **No uses `publish`.** Reescribe el recurso vivo, puede forkear preguntas que ya tienen
+5. **No uses `publish`.** Reescribe el recurso vivo, puede forkear preguntas que ya tienen
    respuestas de alumnos y dispara la regeneración de PDFs. Publicar lo decide una persona.
-5. **No uses `updateAllInfo`.** Tiene un bug conocido: los cambios de enunciado y explicación
+6. **No uses `updateAllInfo`.** Tiene un bug conocido: los cambios de enunciado y explicación
    por esa vía no quedan en el historial. Usa `statement` y `explanation` por separado.
-6. **No uses `updateSubType` con `"Statement"`** en una cápsula: borra todas sus preguntas.
-7. `removeSubResource` lee el id desde `task.id`, no desde `content.data`. Es la única.
-8. `updateTags` espera `content.data = { "tags": [...] }` en preguntas y cápsulas, pero un
+7. **No uses `updateSubType` con `"Statement"`** en una cápsula: borra todas sus preguntas.
+8. `removeSubResource` lee el id desde `task.id`, no desde `content.data`. Es la única.
+9. `updateTags` espera `content.data = { "tags": [...] }` en preguntas y cápsulas, pero un
    array pelado en planificaciones y planes anuales.
 
 ## 5. El banco de preguntas
