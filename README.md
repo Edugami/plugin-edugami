@@ -44,7 +44,16 @@ No publica. Publicar lo decide un humano.
 
 ## Mantenimiento
 
-`skills/edugami-review-agent/reference/review-task-actions.md` **se genera**, no se escribe a
-mano: sale de los dispatchers de `edugami-platform` con `bundle exec rake review:catalog`.
-Si alguien agrega una acción allá, `spec/lib/review_task_catalog_spec.rb` falla hasta que se
-regenera; después hay que copiar el archivo a este repo.
+Los seis archivos de `skills/edugami-review-agent/reference/` **se generan**, no se escriben a
+mano. Salen de los dispatchers de `edugami-platform`:
+
+```bash
+# en edugami-platform
+bundle exec rake review:catalog     # escribe .claude/context/review/actions/
+```
+
+Allá hay un spec (`spec/lib/review_task_catalog_spec.rb`) que falla si alguien agrega una
+acción al código y no la documenta, o si el catálogo quedó desactualizado. **Pero no alcanza
+a este repo**: cuando los archivos cambien hay que copiarlos acá a mano.
+
+El `SKILL.md` en cambio vive solo acá: se edita directo en este repo.
