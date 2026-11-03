@@ -194,6 +194,38 @@ POST /review_task_sub_resources/:id/tasks
 { "tasks": [ { "task_id": 1, "action": "statement", "content": { "data": "<p>...</p>" } } ] }
 ```
 
+### Muestra el cambio y espera el OK antes de mandarlo
+
+**No escribas nada sin confirmación.** Cuando tengas el lote armado, páralo y muéstraselo a la
+persona en términos que pueda juzgar: qué vas a cambiar, dónde y cómo queda. Después espera la
+respuesta. Que te hayan pedido la tarea **no es la confirmación**: te pidieron un resultado,
+todavía no vieron qué vas a escribir.
+
+Muestra el **cambio**, no el payload. Un enunciado son 16 KB de HTML: pegarlo entero no le
+sirve a nadie. Esto sí:
+
+```
+Pregunta 4 (rtsr 31) — enunciado
+  antes:  "...es el encargado de rebisar el paso a paso..."
+  después: "...es el encargado de revisar el paso a paso..."
+  1 carácter de 16.508; el resto queda igual
+
+Pregunta 7 (rtsr 34) — dificultad
+  antes: 2 → después: 3
+
+¿Los mando?
+```
+
+Reglas de la confirmación:
+
+- **Una por lote, no una por task.** Si vas a mandar ocho cambios, los muestras juntos y
+  preguntas una vez.
+- **Si cambian algo de lo que propusiste**, vuelve a mostrar el lote corregido y pregunta de
+  nuevo. No lo mandes con el ajuste asumido.
+- **Leer no necesita confirmación.** Los GET son libres: explora todo lo que necesites.
+- **Si te dicen que no o no te responden, no mandas nada.** No hay "lo mando igual porque era
+  obvio".
+
 Responde **200** con `[{ "id": 1, "state": "done" | "failed", "result": ..., "error": "..." }]`.
 No hay Sidekiq ni `job_id` en esta familia. `result` no siempre viene: muchas acciones lo
 omiten aunque hayan funcionado.
@@ -262,7 +294,9 @@ editas normal.
 
 ### Reglas que tienes que respetar
 
-1. **Nunca regeneres desde cero un campo que traiga matemática** —enunciados, explicaciones,
+1. **Nada se escribe sin que la persona haya visto el cambio y dicho que sí.** Es la regla
+   de arriba y es la primera por algo.
+2. **Nunca regeneres desde cero un campo que traiga matemática** —enunciados, explicaciones,
    alternativas—. Son reemplazo total sobre un HTML de KaTeX que no se puede reescribir a mano
    sin destruir las fórmulas — y el
    resultado te responde `state: "done"` igual. Lee el string crudo, hazle un reemplazo
@@ -271,20 +305,20 @@ editas normal.
    largo no basta —cambiar una letra por otra lo deja idéntico—; sirve para pillar
    truncamientos, no sustituciones. Esto **no** aplica a los campos de prosa libre
    (descripciones de bloques, instrucciones, objetivos): ahí reescribir entero es lo correcto.
-2. **Nunca edites una pregunta con `conflicts.has_blocking`.** Es la regla de más arriba y
+3. **Nunca edites una pregunta con `conflicts.has_blocking`.** Es la regla de más arriba y
    es la única que no admite excepción: eso se hace en la plataforma.
-3. **Verifica el nombre de la acción contra el catálogo antes de mandarla.** Los dispatchers
+4. **Verifica el nombre de la acción contra el catálogo antes de mandarla.** Los dispatchers
    de preguntas y cápsulas no validan: una acción mal escrita te responde `state: "done"`, no
    edita nada, y además deja el borrador marcado como modificado y sin revisar.
-4. **El lote no es atómico.** Se commitea tarea por tarea y corta en la primera que falla.
+5. **El lote no es atómico.** Se commitea tarea por tarea y corta en la primera que falla.
    Manda lotes cortos y vuelve a leer el borrador si algo falló.
-5. **No uses `publish`.** Reescribe el recurso vivo, puede forkear preguntas que ya tienen
+6. **No uses `publish`.** Reescribe el recurso vivo, puede forkear preguntas que ya tienen
    respuestas de alumnos y dispara la regeneración de PDFs. Publicar lo decide una persona.
-6. **No uses `updateAllInfo`.** Tiene un bug conocido: los cambios de enunciado y explicación
+7. **No uses `updateAllInfo`.** Tiene un bug conocido: los cambios de enunciado y explicación
    por esa vía no quedan en el historial. Usa `statement` y `explanation` por separado.
-7. **No uses `updateSubType` con `"Statement"`** en una cápsula: borra todas sus preguntas.
-8. `removeSubResource` lee el id desde `task.id`, no desde `content.data`. Es la única.
-9. `updateTags` espera `content.data = { "tags": [...] }` en preguntas y cápsulas, pero un
+8. **No uses `updateSubType` con `"Statement"`** en una cápsula: borra todas sus preguntas.
+9. `removeSubResource` lee el id desde `task.id`, no desde `content.data`. Es la única.
+10. `updateTags` espera `content.data = { "tags": [...] }` en preguntas y cápsulas, pero un
    array pelado en planificaciones y planes anuales.
 
 ## 5. El banco de preguntas
@@ -321,6 +355,7 @@ aprobada, no que el borrador esté cerrado.
 - Si editaste una guía o una pregunta, revisa el `change-history` que corresponde —el del
   sub-recurso si editaste contenido— y verifica que tu cambio aparece con tu `user_id`. En
   planificaciones, presentaciones y planes anuales ese endpoint no existe: compara el GET.
+- Confirma que lo que escribiste es lo mismo que la persona aprobó, ni más ni menos.
 - Si encontraste otros problemas que no te pidieron arreglar, **repórtalos sin tocarlos**.
   Arreglar de más es tan malo como arreglar de menos: quien revisa necesita saber qué cambió.
 - Resume qué acciones mandaste y sobre qué ids, para que quien revise pueda rastrearlo.
