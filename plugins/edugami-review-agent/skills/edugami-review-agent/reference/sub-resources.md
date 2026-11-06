@@ -1,7 +1,7 @@
 # Preguntas ya publicadas
 
 GENERADO por `rake review:catalog`. No lo edites a mano: los nombres salen de los
-dispatchers y el resto de `lib/review_task_actions.yml`.
+dispatchers y el resto de `lib/review_actions.yml`.
 
 ## POST /sub_resources/:id/update_info
 

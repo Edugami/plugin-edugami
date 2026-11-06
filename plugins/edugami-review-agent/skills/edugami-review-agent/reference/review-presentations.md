@@ -1,15 +1,16 @@
 # Presentaciones
 
 GENERADO por `rake review:catalog`. No lo edites a mano: los nombres salen de los
-dispatchers y el resto de `lib/review_task_actions.yml`.
+dispatchers y el resto de `lib/review_actions.yml`.
 
-Todos los endpoints de este archivo son `POST`, reciben `{ "tasks": [ ...tareas... ] }` y
-responden `200` con `[{ "id": <task_id>, "state": "done" | "failed", "result"?, "error"? }]`.
+Todos los endpoints de este archivo son `POST` y reciben `{ "tasks": [ ...tareas... ] }`.
+Si `tasks` no es una lista responden `400`; si lo es, responden `200` con
+`[{ "id": <task_id>, "state": "done" | "failed", "result"?, "error"? }]`.
 El lote commitea tarea por tarea y corta en la primera que falla.
 
 ## POST /review_presentations/:id/tasks
 
-`ReviewPresentationActionModule#apply_task` — 6 acciones
+`ReviewPresentationActionModule#dispatch_task` — 6 acciones
 
 ### `updateName`
 

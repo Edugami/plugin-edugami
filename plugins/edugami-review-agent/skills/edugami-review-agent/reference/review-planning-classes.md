@@ -1,15 +1,16 @@
 # Planificaciones de clase y sus bloques
 
 GENERADO por `rake review:catalog`. No lo edites a mano: los nombres salen de los
-dispatchers y el resto de `lib/review_task_actions.yml`.
+dispatchers y el resto de `lib/review_actions.yml`.
 
-Todos los endpoints de este archivo son `POST`, reciben `{ "tasks": [ ...tareas... ] }` y
-responden `200` con `[{ "id": <task_id>, "state": "done" | "failed", "result"?, "error"? }]`.
+Todos los endpoints de este archivo son `POST` y reciben `{ "tasks": [ ...tareas... ] }`.
+Si `tasks` no es una lista responden `400`; si lo es, responden `200` con
+`[{ "id": <task_id>, "state": "done" | "failed", "result"?, "error"? }]`.
 El lote commitea tarea por tarea y corta en la primera que falla.
 
 ## POST /review_planning_classes/:id/tasks
 
-`ReviewPlanningClass#apply_task` — 9 acciones
+`ReviewPlanningClass#dispatch_task` — 9 acciones
 
 ### `draggedBlock`
 
@@ -53,7 +54,7 @@ Fija el tipo de clase
 
 ### `updateTags`
 
-Reemplaza TODAS las etiquetas de la clase por las que mandas — borra las anteriores antes de agregar, no suma
+Reemplaza TODAS las etiquetas de la clase por las que mandas — borra las anteriores antes de agregar, no suma — los ids salen de `GET /tags?system_tag_id=<id>`, y los sistemas de `GET /tag-systems`, donde `name_type` es el nombre legible (Asignatura, Nivel, Año)
 
 `content.data`: Array<Integer> ids de Tag (la lista completa)
 
@@ -103,7 +104,7 @@ Publica la review sobre la PlanningClass — invalida los bloques y materiales p
 
 ## POST /review_planning_class_blocks/:id/tasks
 
-`ReviewPlanningClassBlock#apply_task` — 15 acciones
+`ReviewPlanningClassBlock#dispatch_task` — 15 acciones
 
 ### `draggedBlock`
 

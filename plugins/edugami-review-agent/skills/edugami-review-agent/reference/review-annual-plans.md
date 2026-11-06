@@ -1,10 +1,11 @@
 # Planes anuales
 
 GENERADO por `rake review:catalog`. No lo edites a mano: los nombres salen de los
-dispatchers y el resto de `lib/review_task_actions.yml`.
+dispatchers y el resto de `lib/review_actions.yml`.
 
-Todos los endpoints de este archivo son `POST`, reciben `{ "tasks": [ ...tareas... ] }` y
-responden `200` con `[{ "id": <task_id>, "state": "done" | "failed", "result"?, "error"? }]`.
+Todos los endpoints de este archivo son `POST` y reciben `{ "tasks": [ ...tareas... ] }`.
+Si `tasks` no es una lista responden `400`; si lo es, responden `200` con
+`[{ "id": <task_id>, "state": "done" | "failed", "result"?, "error"? }]`.
 El lote commitea tarea por tarea y corta en la primera que falla.
 
 ## POST /reviews/review_annual_plans/:id/tasks
@@ -53,7 +54,7 @@ Crea una unidad (bloque raíz) y la agrega al final del orden del plan
 
 ### `updateTags`
 
-Reemplaza todas las etiquetas del plan por las del array — omitir value las borra todas, y si la cuenta no es staff Edugami los tags de metadata Edugami quedan intactos aunque los mandes
+Reemplaza todas las etiquetas del plan por las del array — omitir value las borra todas, y si la cuenta no es staff Edugami los tags de metadata Edugami quedan intactos aunque los mandes — los ids salen de `GET /tags?system_tag_id=<id>`, y los sistemas de `GET /tag-systems`, donde `name_type` es el nombre legible (Asignatura, Nivel, Año)
 
 `content.data`: { value: Array<Integer> ids de Tag }
 
@@ -167,7 +168,7 @@ Renombra el bloque: la unidad si es raíz, la subunidad si es carpeta
 
 ### `updateTags`
 
-Reemplaza todas las etiquetas del bloque por las del array — la clave es tag_ids, no value como en el plan, y omitirla borra todas las etiquetas
+Reemplaza todas las etiquetas del bloque por las del array — la clave es tag_ids, no value como en el plan, y omitirla borra todas las etiquetas — los ids salen de `GET /tags?system_tag_id=<id>`, y los sistemas de `GET /tag-systems`, donde `name_type` es el nombre legible (Asignatura, Nivel, Año)
 
 `content.data`: { tag_ids: Array<Integer> ids de Tag }
 
@@ -251,7 +252,7 @@ Escribe el propósito de la unidad — solo vale en bloques raíz: el propósito
 
 ### `updateTags`
 
-Reemplaza todas las etiquetas del ítem por las del array — la clave es tag_ids, no value, y omitirla borra todas las etiquetas
+Reemplaza todas las etiquetas del ítem por las del array — la clave es tag_ids, no value, y omitirla borra todas las etiquetas — los ids salen de `GET /tags?system_tag_id=<id>`, y los sistemas de `GET /tag-systems`, donde `name_type` es el nombre legible (Asignatura, Nivel, Año)
 
 `content.data`: { tag_ids: Array<Integer> ids de Tag }
 

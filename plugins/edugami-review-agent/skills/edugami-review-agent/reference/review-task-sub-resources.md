@@ -1,10 +1,11 @@
 # Preguntas y cápsulas
 
 GENERADO por `rake review:catalog`. No lo edites a mano: los nombres salen de los
-dispatchers y el resto de `lib/review_task_actions.yml`.
+dispatchers y el resto de `lib/review_actions.yml`.
 
-Todos los endpoints de este archivo son `POST`, reciben `{ "tasks": [ ...tareas... ] }` y
-responden `200` con `[{ "id": <task_id>, "state": "done" | "failed", "result"?, "error"? }]`.
+Todos los endpoints de este archivo son `POST` y reciben `{ "tasks": [ ...tareas... ] }`.
+Si `tasks` no es una lista responden `400`; si lo es, responden `200` con
+`[{ "id": <task_id>, "state": "done" | "failed", "result"?, "error"? }]`.
 El lote commitea tarea por tarea y corta en la primera que falla.
 
 ## POST /review_task_sub_resources/:id/tasks (Question)
@@ -93,7 +94,7 @@ Reemplaza el enunciado de la pregunta
 
 ### `updateTags`
 
-Reemplaza todas las etiquetas de la pregunta por la lista enviada — es reemplazo total, lo que no mandes se desetiqueta; si el usuario no es staff de Edugami las tags de metadata de Edugami se conservan igual, y la clave idType nunca se lee (siempre ids de Rails)
+Reemplaza todas las etiquetas de la pregunta por la lista enviada — es reemplazo total, lo que no mandes se desetiqueta; si el usuario no es staff de Edugami las tags de metadata de Edugami se conservan igual, y la clave idType nunca se lee (siempre ids de Rails) — los ids salen de `GET /tags?system_tag_id=<id>`, y los sistemas de `GET /tag-systems`, donde `name_type` es el nombre legible (Asignatura, Nivel, Año)
 
 `content.data`: { tags: Array<Integer> ids de Tag, idType? (se ignora) }
 
@@ -173,7 +174,7 @@ Escribe la explicación propia de una alternativa (por qué ese distractor está
 
 ### `updateTagsDistractorAlternative`
 
-Reemplaza las etiquetas de error asociadas a una alternativa — es reemplazo total, y si el proto_id no existe solo loguea y la tarea vuelve como done
+Reemplaza las etiquetas de error asociadas a una alternativa — es reemplazo total, y si el proto_id no existe solo loguea y la tarea vuelve como done — los ids salen de `GET /tags?system_tag_id=<id>`, y los sistemas de `GET /tag-systems`, donde `name_type` es el nombre legible (Asignatura, Nivel, Año)
 
 `content.data`: proto_id + Array<Integer> ids de Tag
 
@@ -367,7 +368,7 @@ Reemplaza la explicación de la respuesta correcta de una pregunta de la cápsul
 
 ### `updateTags`
 
-Reemplaza todas las etiquetas del borrador por las del arreglo — borra las relaciones previas (no agrega), así que un arreglo incompleto pierde etiquetas, y si no eres staff Edugami las de metadata Edugami se conservan a la fuerza
+Reemplaza todas las etiquetas del borrador por las del arreglo — borra las relaciones previas (no agrega), así que un arreglo incompleto pierde etiquetas, y si no eres staff Edugami las de metadata Edugami se conservan a la fuerza — los ids salen de `GET /tags?system_tag_id=<id>`, y los sistemas de `GET /tag-systems`, donde `name_type` es el nombre legible (Asignatura, Nivel, Año)
 
 `content.data`: { tags: Array<Integer> ids de Tag }
 
@@ -437,7 +438,7 @@ Reemplaza la explicación propia de una alternativa (por qué ese distractor est
 
 ### `updateTagsDistractorAlternative`
 
-Reemplaza las etiquetas de error del distractor (tag_ids de esa alternativa) — guarda el arreglo tal cual, sin filtrar, y si la pregunta o la alternativa no existen solo loguea y responde done
+Reemplaza las etiquetas de error del distractor (tag_ids de esa alternativa) — guarda el arreglo tal cual, sin filtrar, y si la pregunta o la alternativa no existen solo loguea y responde done — los ids salen de `GET /tags?system_tag_id=<id>`, y los sistemas de `GET /tag-systems`, donde `name_type` es el nombre legible (Asignatura, Nivel, Año)
 
 `content.data`: Array<Integer> ids de Tag + content.proto_id, content.question_proto_id
 

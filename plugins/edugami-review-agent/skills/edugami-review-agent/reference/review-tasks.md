@@ -1,11 +1,15 @@
 # Guías, evaluaciones y sus formas
 
 GENERADO por `rake review:catalog`. No lo edites a mano: los nombres salen de los
-dispatchers y el resto de `lib/review_task_actions.yml`.
+dispatchers y el resto de `lib/review_actions.yml`.
 
-Todos los endpoints de este archivo son `POST`, reciben `{ "tasks": [ ...tareas... ] }` y
-responden `200` con `[{ "id": <task_id>, "state": "done" | "failed", "result"?, "error"? }]`.
+Todos los endpoints de este archivo son `POST` y reciben `{ "tasks": [ ...tareas... ] }`.
+Si `tasks` no es una lista responden `400`; si lo es, responden `200` con
+`[{ "id": <task_id>, "state": "done" | "failed", "result"?, "error"? }]`.
 El lote commitea tarea por tarea y corta en la primera que falla.
+
+Solo en este endpoint: con `"continue_on_error": true` en el body el lote sigue después
+de una tarea fallida en vez de cortar.
 
 ## POST /review_tasks/:id/tasks
 
@@ -263,7 +267,7 @@ Define cómo se muestran las alternativas en la versión digital del recurso
 
 ### `updateTagsReviewTask`
 
-Reemplaza TODAS las etiquetas de la review task — borra las que no mandes; si no eres staff de Edugami las etiquetas de metadata Edugami se conservan solas y las que mandes de ese tipo se descartan
+Reemplaza TODAS las etiquetas de la review task — borra las que no mandes; si no eres staff de Edugami las etiquetas de metadata Edugami se conservan solas y las que mandes de ese tipo se descartan — los ids salen de `GET /tags?system_tag_id=<id>`, y los sistemas de `GET /tag-systems`, donde `name_type` es el nombre legible (Asignatura, Nivel, Año)
 
 `content.data`: { tags: Array<Integer> ids de Tag }
 
