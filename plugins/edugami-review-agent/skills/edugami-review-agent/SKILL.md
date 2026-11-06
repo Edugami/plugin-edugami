@@ -330,7 +330,37 @@ GET /optimized_subresources?editorials[]=1&text=fracciones&pagination[page]=1&pa
 Sin `editorials[]` **siempre devuelve lista vacía**. Los ids: `1` Edugami, `2` Comunidad,
 `0` lo propio.
 
-## 6. Qué hacer cuando no tienes acceso
+## 6. Las etiquetas
+
+Las acciones `updateTags*` reciben **ids de Tag**, nunca nombres. Para encontrarlos, primero
+mira qué sistemas hay:
+
+```bash
+GET /tag-systems
+```
+
+Cada sistema trae `id`, `system_type` (el identificador técnico: `axis`, `grade`, `simce`,
+`editorial_edugami_cl`…) y `name_type`, que es el nombre legible — *Asignatura*, *Nivel*,
+*Año*. Los sistemas raíz vienen además con su arreglo `tags` ya incluido, así que muchas veces
+esta sola llamada basta.
+
+Si el sistema que te interesa no trae `tags`, o quieres paginar y filtrar:
+
+```bash
+GET /tags?system_tag_id=1&pagination[page_size]=50
+```
+
+Devuelve `id`, `name`, `tag_type`, `color` y `grade` de cada etiqueta. Acepta también
+`system_type=axis` para buscar por tipo sin saber el id, `root_tag_id` para bajar por el árbol
+desde una etiqueta, y `tag_types` para filtrar por tipo.
+
+> Las etiquetas son un grafo (una etiqueta puede colgar de varias). `root_tag_id` recorre
+> hacia abajo desde una; `system_tag_id` trae las de un sistema completo.
+
+Ojo con el reemplazo total: `updateTags` **borra las que no mandes**. Si solo quieres agregar
+una, lee las actuales del recurso primero y manda la lista completa.
+
+## 7. Qué hacer cuando no tienes acceso
 
 Un 401 sobre un recurso significa que no te lo compartieron. El agente lee todo el catálogo
 de Edugami, pero para **editar** necesita un ShareSetting con permiso `Edit` sobre esa pieza.
