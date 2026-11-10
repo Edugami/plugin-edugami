@@ -33,6 +33,10 @@ Para actualizar a mano: `claude plugin marketplace update edugami` y después
 
 ### Codex
 
+Está probado con Codex 0.166. Las versiones viejas no tienen `codex plugin add` (la 0.130, por
+ejemplo): revisa la tuya con `codex --version` y, si es más vieja, actualízala con
+`brew upgrade codex` o `npm install -g @openai/codex@latest`, según cómo la instalaste.
+
 ```bash
 codex plugin marketplace add Edugami/claude-editorial
 codex plugin add edugami-review-agent@edugami

@@ -126,7 +126,9 @@ def main():
         return claude(raiz)
     if os.path.exists(os.path.join(raiz, 'config.toml')):
         return codex(raiz)
-    return 'OK: no reconozco el agente que instaló este skill ({}), así que no hay nada que revisar.'.format(SKILL)
+    # Sin poder revisarlo, avisar: callarse dejaría pasar un cambio de formato de Claude o Codex.
+    return ('AVISO: No reconozco cómo se instaló este skill ({}), así que no sé si se actualiza '
+            'solo. Revisa que estés al día como dice {}.'.format(SKILL, README))
 
 
 if __name__ == '__main__':
