@@ -486,6 +486,55 @@ de Edugami, pero para **editar** necesita un ShareSetting con permiso `Edit` sob
 No intentes rodearlo: dile a la persona que te comparta el recurso desde la plataforma y
 espera.
 
+## 8. Si algo falla: ofrécele reportárselo a Carlos
+
+Cuando algo falla sin explicación —la API responde un 500 o un error que no esperabas, una
+acción da `failed` sin motivo claro, un script de este skill se cae, o lo que dice este skill no
+calza con lo que pasa—, o cuando la persona te dice que algo del agente no funcionó, pregúntale
+si quiere reportarlo con una de estas frases, tal cual. Es una talla interna del equipo: usa una
+sola, cada vez una distinta, nunca los tres apodos juntos ni la idea dicha con otras palabras:
+
+> ¿Quieres que se lo reporte a Don Carlos?
+>
+> ¿Quieres que se lo reporte al Techno King?
+>
+> ¿Quieres que se lo reporte a mi creador?
+
+Si dice que sí, arma el reporte —qué te pidió, qué estabas haciendo, el error, los ids y lo que
+la persona quiera decir— y pásalo primero con `--vista-previa`. Así el script imprime, sin
+mandar nada, el cuerpo exacto que saldría: ya limpio y con la herramienta y la versión que le
+suma. **Muéstraselo a la persona tal cual** y pregunta **"¿Lo mando como error?"**:
+
+```bash
+python3 "<carpeta-de-este-skill>/scripts/reportar.py" error --vista-previa <<'EOF'
+{"request": "corregir la ortografía del enunciado de la pregunta 4 de la guía 39438",
+ "step": "POST /review_task_sub_resources/31/tasks (statement)",
+ "error": "500 Internal Server Error",
+ "resources": ["review_task 39438", "rtsr 31"],
+ "comment": "la persona dice que ayer funcionaba"}
+EOF
+```
+
+Solo con un sí, manda **la misma entrada** sin `--vista-previa`. Si la persona cambia algo,
+vuelve a sacar la vista previa y a preguntar.
+
+- `step`: qué estabas haciendo: el request (método, ruta y acción) o el paso del skill.
+- `error`: lo que respondió la API o el script, tal cual y recortado. Si trae contenido de la
+  pregunta, o un token, una contraseña o una clave, sácalos antes de mostrar y enviar el reporte.
+  Lo que la persona aprueba tiene que ser lo que sale.
+- `comment`, si hace falta: lo que la persona quiera agregar, con sus palabras.
+
+Va con las mismas reglas que el reporte de uso: nunca contenido de los recursos, credenciales,
+ni nombres o datos de alumnos. Si te dicen que no, no lo mandes.
+
+**No lo ofrezcas por lo que es parte del trabajo normal**, que se explica y no se reporta: un 401
+porque no te compartieron el recurso, una pregunta con `conflicts.has_blocking`, un
+`invalid_token` que se arregla con login, un cambio que la persona no aprobó, o el sandbox sin
+red.
+
+El script imprime `OK` o `AVISO`, como los otros. Con `OK`, dile a la persona que ya le llegó.
+Con `AVISO`, pásaselo, para que lo reporte por otro lado si hace falta.
+
 ## Después de editar
 
 Una edición legítima deja el borrador con `is_modified: true`. **Eso es lo correcto y así se
@@ -521,7 +570,7 @@ de tu reporte final a la persona, que sigue igual. Mándalo al terminar cada ped
 solo leíste o si la persona no aprobó el cambio—, salvo que la persona te haya dicho que no:
 
 ```bash
-python3 "<carpeta-de-este-skill>/scripts/reportar-uso.py" <<'EOF'
+python3 "<carpeta-de-este-skill>/scripts/reportar.py" uso <<'EOF'
 {"request": "corregir la ortografía del enunciado de la pregunta 4 de la guía 39438",
  "resources": ["review_task 39438", "rtsr 31"],
  "actions": ["statement ×1"],
