@@ -34,6 +34,9 @@ la regeneren — eso corta las sesiones abiertas al instante.
 Lee todo el catálogo de Edugami. Para **editar** una guía o una pregunta necesita que se la
 compartas con permiso de edición desde la plataforma, igual que harías con una persona.
 
+Antes de escribir cualquier cosa te muestra el cambio —qué, dónde y cómo queda— y espera tu
+OK. Si no le respondes, no escribe.
+
 No publica. Publicar lo decide un humano.
 
 ## Plugins
@@ -57,3 +60,12 @@ acción al código y no la documenta, o si el catálogo quedó desactualizado. *
 a este repo**: cuando los archivos cambien hay que copiarlos acá a mano.
 
 El `SKILL.md` en cambio vive solo acá: se edita directo en este repo.
+
+`elementos-del-editor.md` tampoco se genera: describe el HTML que arma el editor de
+`edugami-frontend` (`components/tiptapEditor/extensions/`, y el formato de los diagramas en
+`types/diagram.ts`). Si allá cambia un atributo, hay que corregirlo acá a mano.
+
+**Cada cambio sube la `version`**, en `plugins/edugami-review-agent/.claude-plugin/plugin.json`
+y en `.claude-plugin/marketplace.json`. Claude Code actualiza un plugin instalado solo cuando
+cambia su versión: sin eso, quien ya lo tiene sigue con la copia vieja aunque el marketplace
+tenga la nueva.

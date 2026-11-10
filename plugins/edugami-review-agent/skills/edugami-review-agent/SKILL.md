@@ -1,6 +1,6 @@
 ---
 name: edugami-review-agent
-description: Trabajar recursos de Edugami (Review Tasks, preguntas, planificaciones) desde la terminal contra la API, con una cuenta de agente. Úsalo cuando te pidan editar, revisar o corregir una guía, una evaluación, una pregunta o una planificación de Edugami y te pasen un id o un link.
+description: Trabajar recursos de Edugami (Review Tasks, preguntas, planificaciones) desde la terminal contra la API, con una cuenta de agente. Úsalo cuando te pidan editar, revisar o corregir una guía, una evaluación, una pregunta o una planificación de Edugami y te pasen un id o un link. Antes de escribir cualquier cosa muestra el cambio y espera el OK.
 ---
 
 # Agente editorial de Edugami
@@ -122,6 +122,9 @@ def texto_plano(html):
     return re.sub(r'\s+', ' ', html.replace('&nbsp;', ' ')).strip()
 ```
 
+Ojo: **el texto de un diagrama no está en el HTML** sino en un JSON aparte, así que
+`texto_plano` no lo ve. Cómo leerlo, en [`elementos-del-editor.md`](elementos-del-editor.md).
+
 **El historial de cambios son dos endpoints distintos, y es fácil mirar el que no es:**
 
 ```bash
@@ -196,10 +199,11 @@ POST /review_task_sub_resources/:id/tasks
 
 ### Muestra el cambio y espera el OK antes de mandarlo
 
-**No escribas nada sin confirmación.** Cuando tengas el lote armado, páralo y muéstraselo a la
-persona en términos que pueda juzgar: qué vas a cambiar, dónde y cómo queda. Después espera la
-respuesta. Que te hayan pedido la tarea **no es la confirmación**: te pidieron un resultado,
-todavía no vieron qué vas a escribir.
+**No escribas nada sin confirmación.** Escribir es **cualquier request que no sea un GET**: un
+lote de tasks, subir un archivo, abrir un borrador. Cuando tengas el lote armado, páralo y
+muéstraselo a la persona en términos que pueda juzgar: qué vas a cambiar, dónde y cómo queda.
+Después espera la respuesta. Que te hayan pedido la tarea **no es la confirmación**: te
+pidieron un resultado, todavía no vieron qué vas a escribir.
 
 Muestra el **cambio**, no el payload. Un enunciado son 16 KB de HTML: pegarlo entero no le
 sirve a nadie. Esto sí:
@@ -213,16 +217,21 @@ Pregunta 4 (rtsr 31) — enunciado
 Pregunta 7 (rtsr 34) — dificultad
   antes: 2 → después: 3
 
+Pregunta 9 (rtsr 36) — enunciado
+  se sube grafico.png y se agrega como imagen después del primer párrafo
+
 ¿Los mando?
 ```
 
 Reglas de la confirmación:
 
 - **Una por lote, no una por task.** Si vas a mandar ocho cambios, los muestras juntos y
-  preguntas una vez.
+  preguntas una vez. Lo que el lote necesite antes —subir un archivo, abrir el borrador— va en
+  esa misma confirmación.
 - **Si cambian algo de lo que propusiste**, vuelve a mostrar el lote corregido y pregunta de
   nuevo. No lo mandes con el ajuste asumido.
-- **Leer no necesita confirmación.** Los GET son libres: explora todo lo que necesites.
+- **Leer no necesita confirmación.** Los GET son libres: explora todo lo que necesites, también
+  el JSON de un diagrama.
 - **Si te dicen que no o no te responden, no mandas nada.** No hay "lo mando igual porque era
   obvio".
 
@@ -259,6 +268,11 @@ toca antes de armar el lote**: son 159 acciones y ninguna se adivina por el nomb
 | Una pregunta **ya publicada**: visibilidad, estado, dificultad, título | [`reference/sub-resources.md`](reference/sub-resources.md) |
 
 Si una acción no está en esos archivos, **no existe**: no la inventes.
+
+Aparte del catálogo: si el campo que vas a tocar trae **imágenes, diagramas, GeoGebra, iframes,
+referencias, columnas o menciones `@`**, o te piden agregar una imagen, abre también
+[`elementos-del-editor.md`](elementos-del-editor.md). Ahí está cómo se ve cada uno en el HTML,
+qué puedes hacer con él y cómo subir un archivo.
 
 ### NO edites una pregunta que ya tiene respuestas
 
@@ -304,7 +318,8 @@ editas normal.
    original: si no son exactamente los que querías cambiar, no lo mandes. Comparar solo el
    largo no basta —cambiar una letra por otra lo deja idéntico—; sirve para pillar
    truncamientos, no sustituciones. Esto **no** aplica a los campos de prosa libre
-   (descripciones de bloques, instrucciones, objetivos): ahí reescribir entero es lo correcto.
+   (descripciones de bloques, instrucciones, objetivos): ahí reescribir entero es lo correcto,
+   siempre que respetes la regla 11.
 3. **Nunca edites una pregunta con `conflicts.has_blocking`.** Es la regla de más arriba y
    es la única que no admite excepción: eso se hace en la plataforma.
 4. **Verifica el nombre de la acción contra el catálogo antes de mandarla.** Los dispatchers
@@ -320,6 +335,14 @@ editas normal.
 9. `removeSubResource` lee el id desde `task.id`, no desde `content.data`. Es la única.
 10. `updateTags` espera `content.data = { "tags": [...] }` en preguntas y cápsulas, pero un
    array pelado en planificaciones y planes anuales.
+11. **Los elementos del editor se respetan.** Cada imagen, diagrama, iframe o mención `@` del
+   campo sale igual que entró, atributos incluidos —compara la `huella` antes de mandar—, y lo
+   que agregues va con la forma que el editor reconoce: nunca un `src` en `data:` ni un
+   `<iframe>` suelto. Lo que el editor no reconoce el alumno lo ve igual, hasta que alguien
+   edita esa pregunta y se borra. Todo en [`elementos-del-editor.md`](elementos-del-editor.md).
+12. **Los diagramas y los GeoGebra no se editan por la API.** Su PNG lo dibuja el navegador al
+   guardar: si cambias la fuente, el alumno sigue viendo el dibujo viejo. Si tienen un error,
+   repórtalo y deriva a la plataforma.
 
 ## 5. El banco de preguntas
 
@@ -381,7 +404,8 @@ aprobada, no que el borrador esté cerrado.
 - Vuelve a leer lo que editaste y compáralo con lo que tenías antes. No confíes en
   `state: "done"`: hay acciones que responden eso sin haber escrito nada.
 - Si la acción fue de reemplazo total (un enunciado, una explicación), confirma que **solo**
-  cambió lo que querías cambiar y no se perdió el resto del HTML.
+  cambió lo que querías cambiar y no se perdió el resto del HTML, ni ninguna imagen, diagrama
+  u otro elemento del editor.
 - Si editaste una guía o una pregunta, revisa el `change-history` que corresponde —el del
   sub-recurso si editaste contenido— y verifica que tu cambio aparece con tu `user_id`. En
   planificaciones, presentaciones y planes anuales ese endpoint no existe: compara el GET.
