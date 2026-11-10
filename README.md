@@ -11,6 +11,17 @@ Plugins de Claude Code para el equipo editorial de Edugami.
 
 Necesitas ser miembro del org en GitHub y tener el `gh` CLI autenticado.
 
+**Activa la actualización automática**, una sola vez: `/plugin` → pestaña **Marketplaces** →
+`edugami` → **Enable auto-update**. En los marketplaces que no son de Anthropic viene apagada, y
+sin ella te quedas con lo que había el día que instalaste. Revisa en segundo plano después de tu
+primer mensaje, y lo nuevo entra en la sesión siguiente (o con `/reload-plugins`).
+
+Ese chequeo usa tus credenciales de git y nunca pregunta: si `git` te pide usuario y contraseña
+para este repo, falla en silencio. `gh auth setup-git` lo arregla.
+
+Para actualizar a mano: `claude plugin marketplace update edugami` y después
+`claude plugin update edugami-review-agent@edugami`.
+
 ## Configurar tu agente
 
 Pídele a alguien con rol **Academic/Super de Edugami** que te cree un agente desde
@@ -47,26 +58,26 @@ No publica. Publicar lo decide un humano.
 
 ## Mantenimiento
 
-Los seis archivos de `skills/edugami-review-agent/reference/` **se generan**, no se escriben a
-mano. Salen de los dispatchers de `edugami-platform`:
+El skill tiene tres tipos de archivo, y solo uno se edita acá:
 
-```bash
-# en edugami-platform
-bundle exec rake review:catalog     # escribe .claude/context/review/actions/
-```
+| Archivo | De dónde sale |
+|---|---|
+| `SKILL.md` | se escribe en este repo |
+| `reference/*.md` | lo genera `edugami-platform` y llega solo |
+| `elementos-del-editor.md` | lo escribe `edugami-frontend` y llega solo |
 
-<!-- TODO(#3): traer el catálogo y los elementos del editor con una Action, no a mano -->
-Allá hay un spec (`spec/lib/review_task_catalog_spec.rb`) que falla si alguien agrega una
-acción al código y no la documenta, o si el catálogo quedó desactualizado. **Pero no alcanza
-a este repo**: cuando los archivos cambien hay que copiarlos acá a mano.
+**El catálogo** (`reference/`) sale de los dispatchers de `edugami-platform` con
+`bundle exec rake review:catalog`, y allá un spec (`spec/lib/review_task_catalog_spec.rb`) falla
+si alguien agrega una acción y no la documenta. Cuando cambia en `development`, el workflow
+`sync-review-catalog.yaml` de ese repo lo copia acá con un commit directo a `main`.
 
-El `SKILL.md` en cambio vive solo acá: se edita directo en este repo.
+**`elementos-del-editor.md`** describe el HTML que guarda el editor. Vive en `edugami-frontend`
+(`.claude/context/review-agent/`), junto al código que lo define, y el workflow
+`sync-review-agent-docs.yml` de ese repo lo copia acá igual.
 
-`elementos-del-editor.md` tampoco se genera: describe el HTML que arma el editor de
-`edugami-frontend` (`components/tiptapEditor/extensions/`, y el formato de los diagramas en
-`types/diagram.ts`). Si allá cambia un atributo, hay que corregirlo acá a mano.
+No edites acá ninguno de los dos: el próximo sync pisa el cambio. Cada workflow usa el secret
+`CLAUDE_EDITORIAL_TOKEN` de su repo, un token con escritura sobre este.
 
-**Cada cambio sube la `version`**, en `plugins/edugami-review-agent/.claude-plugin/plugin.json`
-y en `.claude-plugin/marketplace.json`. Claude Code actualiza un plugin instalado solo cuando
-cambia su versión: sin eso, quien ya lo tiene sigue con la copia vieja aunque el marketplace
-tenga la nueva.
+**El plugin no lleva `version`, a propósito.** Sin ella, Claude Code toma el commit como versión
+y todo lo que llega a `main` —a mano o por un sync— es una actualización. Con una `version` fija,
+quien ya instaló el plugin no recibe nada hasta que alguien la suba.
