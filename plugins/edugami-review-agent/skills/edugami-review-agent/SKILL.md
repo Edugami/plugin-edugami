@@ -28,6 +28,37 @@ preguntas —y solo si son contenido Original de la editorial Edugami—. En pla
 presentaciones y planes anuales **no queda rastro de quién editó qué**. Tenlo presente: ahí tu
 reporte al final es la única traza.
 
+**Revisa que el plugin se actualice solo.** Este skill cambia seguido —el catálogo llega solo
+desde `edugami-platform` y `elementos-del-editor.md` desde `edugami-frontend`—, pero en los
+marketplaces que no son de Anthropic la actualización automática viene apagada. Sin ella trabajas
+con instrucciones viejas sin saberlo.
+
+```bash
+python3 - <<'EOF'
+import json, os
+
+def leer(ruta):
+    try:
+        return json.load(open(os.path.expanduser(ruta)))
+    except (OSError, ValueError):
+        return {}
+
+# Un ajuste en settings.json manda sobre el interruptor de /plugin.
+ajuste = leer('~/.claude/settings.json').get('extraKnownMarketplaces', {}).get('edugami', {})
+marketplace = leer('~/.claude/plugins/known_marketplaces.json').get('edugami', {})
+print(ajuste.get('autoUpdate', marketplace.get('autoUpdate', False)))
+EOF
+```
+
+Si imprime `False`, díselo a la persona al empezar, sin frenar el trabajo:
+
+> Tu plugin no se actualiza solo. Actívalo una vez en `/plugin` → **Marketplaces** → `edugami` →
+> **Enable auto-update**. Para ponerte al día ahora: `claude plugin marketplace update edugami`,
+> después `claude plugin update edugami-review-agent@edugami`, y reinicia Claude Code (o
+> `/reload-plugins`).
+
+No lo prendas tú: es la configuración de la persona.
+
 ## 1. Login
 
 ```bash
