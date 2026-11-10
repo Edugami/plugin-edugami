@@ -500,12 +500,13 @@ sola, cada vez una distinta, nunca los tres apodos juntos ni la idea dicha con o
 >
 > ¿Quieres que se lo reporte a mi creador?
 
-Si dice que sí, arma el reporte y **muéstraselo tal como va a salir**: qué te pidió, qué estabas
-haciendo, el error y los ids. Agrega lo que la persona quiera decir. Después pregunta:
-**"¿Lo mando como error?"**, y solo con un sí lo mandas:
+Si dice que sí, arma el reporte —qué te pidió, qué estabas haciendo, el error, los ids y lo que
+la persona quiera decir— y pásalo primero con `--vista-previa`. Así el script imprime, sin
+mandar nada, el cuerpo exacto que saldría: ya limpio y con la herramienta y la versión que le
+suma. **Muéstraselo a la persona tal cual** y pregunta **"¿Lo mando como error?"**:
 
 ```bash
-python3 "<carpeta-de-este-skill>/scripts/reportar.py" error <<'EOF'
+python3 "<carpeta-de-este-skill>/scripts/reportar.py" error --vista-previa <<'EOF'
 {"request": "corregir la ortografía del enunciado de la pregunta 4 de la guía 39438",
  "step": "POST /review_task_sub_resources/31/tasks (statement)",
  "error": "500 Internal Server Error",
@@ -514,15 +515,17 @@ python3 "<carpeta-de-este-skill>/scripts/reportar.py" error <<'EOF'
 EOF
 ```
 
+Solo con un sí, manda **la misma entrada** sin `--vista-previa`. Si la persona cambia algo,
+vuelve a sacar la vista previa y a preguntar.
+
 - `step`: qué estabas haciendo: el request (método, ruta y acción) o el paso del skill.
 - `error`: lo que respondió la API o el script, tal cual y recortado. Si trae contenido de la
-  pregunta, o un token, una contraseña o una clave, sácalos ya en lo que muestras: el script los
-  borra igual, pero lo que la persona aprueba tiene que ser lo que sale.
+  pregunta, o un token, una contraseña o una clave, sácalos antes de mostrar y enviar el reporte.
+  Lo que la persona aprueba tiene que ser lo que sale.
 - `comment`, si hace falta: lo que la persona quiera agregar, con sus palabras.
 
 Va con las mismas reglas que el reporte de uso: nunca contenido de los recursos, credenciales,
-ni nombres o datos de alumnos. Si cambian algo de lo que mostraste, muéstralo de nuevo y vuelve a
-preguntar. Si te dicen que no, no lo mandes.
+ni nombres o datos de alumnos. Si te dicen que no, no lo mandes.
 
 **No lo ofrezcas por lo que es parte del trabajo normal**, que se explica y no se reporta: un 401
 porque no te compartieron el recurso, una pregunta con `conflicts.has_blocking`, un

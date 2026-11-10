@@ -14,6 +14,9 @@ revisar-actualizacion.py.
 EDUGAMI_REPORTAR_USO=no apaga solo el de uso: un error se manda únicamente cuando la persona
 dijo que sí.
 
+Con --vista-previa no inicia sesión ni manda nada: imprime el cuerpo exacto que mandaría, ya
+limpio y con la herramienta y la versión, para que la persona apruebe eso mismo.
+
 Corre con el python3 que trae macOS (3.9).
 """
 import json
@@ -127,16 +130,19 @@ def resultado(modo, estado):
 
 
 def main():
-    """Arma el reporte, inicia sesión y lo manda."""
-    modo = sys.argv[1] if len(sys.argv) > 1 else ''
+    """Arma el reporte, inicia sesión y lo manda, o solo lo muestra con --vista-previa."""
+    argumentos = sys.argv[1:]
+    vista_previa = '--vista-previa' in argumentos
+    modo = next((a for a in argumentos if not a.startswith('--')), '')
     if modo not in MODOS:
         return 'AVISO: No mandé el reporte: falta decir si es `uso` o `error` (reportar.py uso|error).'
-    if modo == 'uso' and os.environ.get('EDUGAMI_REPORTAR_USO', '').strip().lower() in APAGADO:
+    apagado = os.environ.get('EDUGAMI_REPORTAR_USO', '').strip().lower() in APAGADO
+    if modo == 'uso' and apagado and not vista_previa:
         return 'OK: el reporte de uso está apagado (EDUGAMI_REPORTAR_USO); no se mandó nada.'
     url = os.environ.get('EDUGAMI_URL', '')
     correo = os.environ.get('EDUGAMI_EMAIL', '')
     clave = os.environ.get('EDUGAMI_PASSWORD', '')
-    if not (url and correo and clave):
+    if not (url and correo and clave) and not vista_previa:
         return 'AVISO: No mandé el reporte: faltan EDUGAMI_URL, EDUGAMI_EMAIL o EDUGAMI_PASSWORD.'
     try:
         reporte = json.load(sys.stdin)
@@ -150,6 +156,9 @@ def main():
     cuerpo['tool'], version = instalacion()
     if version:
         cuerpo['skill_version'] = version
+    if vista_previa:
+        return ('OK: esto es exactamente lo que se mandaría; no se mandó nada.\n'
+                + json.dumps(cuerpo, ensure_ascii=False, indent=2))
 
     login = {'user': {'login': correo, 'login_type': 'Email', 'password': clave}}
     try:
