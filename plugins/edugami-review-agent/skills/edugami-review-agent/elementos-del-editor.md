@@ -30,7 +30,7 @@ Releer después de escribir no lo detecta: hay que escribir con la forma que el 
 | Link de YouTube pegado | `<div data-youtube-video><iframe src="https://www.youtube-nocookie.com/embed/…"></iframe></div>` | Dejarlo como está |
 | Referencia | `<span data-type="reference-container" …><sup data-type="reference" data-reference-id="1">1</sup><span id="ref-content-1" class="d-none">texto de la nota</span></span>` | Corregir el texto de la nota, que va escondido en el `span.d-none` |
 | Columnas | `<div data-type="columns" data-columns="2" data-widths='["50%","50%"]' …>` con un `<div data-type="column" data-width="50%" …>` por columna | Editar lo que hay dentro de cada columna. `data-widths` es JSON: si queda inválido, el editor no abre |
-| Tabla | `<table>` con `data-color`, `data-borders`, `data-header`…, y `data-background` / `data-valign` en las celdas | Editar el texto de las celdas. Los `data-*` son el estilo: no los toques |
+| Tabla | `<table>` con `data-color`, `data-borders`, `data-header`…, y `data-background` / `data-valign` en las celdas | Editar el texto de las celdas. Los `data-*` son el estilo: no los toques. El botón «Columnas» ya no crea el bloque de arriba: inserta una tabla de una fila con `data-borders="none"` |
 | Mención de pregunta (planificación) | `<span class="question-mention" data-question-id="<id del rtsr>">Pregunta 3</span>` | Dejarla. Manda `data-question-id`; el texto es una foto del número |
 | Mención de estrategia (planificación) | `<span class="teaching-strategy-mention" style="…" data-strategy-slug="<slug>">Nombre</span>` | Dejarla. Manda el slug; el texto es una foto del nombre |
 
@@ -157,7 +157,9 @@ es `headEnd: "arrow"`, que apunta a `to`. Además trae `label` (su texto), `rout
 `curve`, `elbow`), `bend`, `ink`, `width` (`thin`, `thick`) y `dashed`.
 
 `groups[]` son agrupaciones (`{ "id", "nodeIds": [...] }`) y `altText` la descripción, que pasa a
-ser el `alt` del `<img>`.
+ser el `alt` del `<img>`. `margin` es el blanco alrededor del PNG, en px (de 0 a 64; 16 en uno
+nuevo). Si falta, el diagrama es de antes y usa 32. Una foto (una imagen sola que cubre todo el
+contenido) sale de borde a borde, sin margen, diga lo que diga `margin`.
 
 El orden de `nodes[]` es el de dibujo —lo de atrás primero—, no el de lectura. Para seguir un
 proceso o un ciclo, sigue las flechas:
