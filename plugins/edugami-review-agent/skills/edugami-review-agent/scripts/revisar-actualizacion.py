@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """¿Esta copia del skill se pone al día sola?
 
-Imprime una línea. Si empieza con AVISO, el agente se la pasa a la persona y sigue trabajando;
-cualquier otra cosa es que no hay nada que decir.
+Imprime una línea que empieza con OK o con AVISO. Con AVISO, el agente se la pasa a la persona y
+sigue trabajando; con OK no hay nada que decir. Si falla algo inesperado, también sale un AVISO:
+un traceback el agente lo ignoraría, y la persona no se enteraría de que no se revisó.
 
 Cómo llegó el skill se sabe por dónde está este archivo:
 
@@ -23,6 +24,7 @@ README = 'el README de Edugami/claude-editorial'
 
 
 def leer(ruta):
+    """Devuelve el texto del archivo, o '' si no existe o no se puede leer."""
     try:
         with open(ruta, encoding='utf-8') as archivo:
             return archivo.read()
@@ -31,10 +33,12 @@ def leer(ruta):
 
 
 def objeto(valor):
+    """Devuelve el valor si es un dict, y si no un dict vacío: los JSON ajenos pueden traer cualquier cosa."""
     return valor if isinstance(valor, dict) else {}
 
 
 def leer_json(ruta):
+    """Devuelve el JSON del archivo como dict, o {} si falta o está mal formado."""
     try:
         return objeto(json.loads(leer(ruta) or '{}'))
     except ValueError:
@@ -42,6 +46,7 @@ def leer_json(ruta):
 
 
 def claude(raiz):
+    """Revisa si Claude Code tiene prendida la actualización automática del marketplace edugami."""
     # Un ajuste en settings.json manda sobre el interruptor de /plugin.
     ajustes = objeto(leer_json(os.path.join(raiz, 'settings.json')).get('extraKnownMarketplaces'))
     marketplaces = leer_json(os.path.join(raiz, 'plugins', 'known_marketplaces.json'))
@@ -57,8 +62,8 @@ def claude(raiz):
 
 
 def codex(raiz):
+    """Revisa que el marketplace edugami de Codex venga de git: los de una carpeta no se actualizan."""
     # Codex revisa al arrancar los marketplaces que vienen de git y reinstala lo que cambió.
-    # Los que vienen de una carpeta local los deja como estaban.
     config = leer(os.path.join(raiz, 'config.toml'))
     seccion = re.search(r'^\[marketplaces\.(?:edugami|"edugami")\][ \t]*$(.*?)(?=^\[|\Z)',
                         config, re.M | re.S)
@@ -73,6 +78,7 @@ def codex(raiz):
 
 
 def git(*argumentos):
+    """Corre git en la carpeta del skill; si no se puede correr, devuelve un resultado fallido."""
     # Sin preguntar nunca por usuario y contraseña: o hay credenciales, o falla.
     entorno = dict(os.environ, GIT_TERMINAL_PROMPT='0')
     try:
@@ -83,6 +89,7 @@ def git(*argumentos):
 
 
 def clon():
+    """Revisa un clon de git: que sea de este repo, que se pueda traer y cuánto le falta."""
     raiz = git('rev-parse', '--show-toplevel')
     raiz = raiz.stdout.strip() if raiz.returncode == 0 else ''
     # Una copia suelta dentro de otro repo (un ~/.config versionado, por ejemplo) también tiene
@@ -110,6 +117,7 @@ def clon():
 
 
 def main():
+    """Elige la revisión según dónde quedó instalado el skill."""
     corte = SKILL.find(CACHE)
     if corte == -1:
         return clon()
@@ -118,8 +126,13 @@ def main():
         return claude(raiz)
     if os.path.exists(os.path.join(raiz, 'config.toml')):
         return codex(raiz)
-    return 'No reconozco el agente que instaló este skill ({}): no hay nada que avisar.'.format(SKILL)
+    return 'OK: no reconozco el agente que instaló este skill ({}), así que no hay nada que revisar.'.format(SKILL)
 
 
 if __name__ == '__main__':
-    print(main())
+    try:
+        print(main())
+    except Exception as error:
+        # Cualquier falla tiene que llegarle a la persona como AVISO, no como traceback.
+        print('AVISO: No pude revisar si el skill está al día ({}: {}). Ponte al día como dice '
+              '{}.'.format(type(error).__name__, error, README))

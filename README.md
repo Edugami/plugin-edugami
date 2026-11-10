@@ -4,7 +4,8 @@ Plugins para el equipo editorial de Edugami. Funcionan en Claude Code, Codex y O
 
 ## Instalar
 
-Necesitas ser miembro del org en GitHub y tener el `gh` CLI autenticado. Después, una sola vez:
+Necesitas ser miembro del org en GitHub, tener el `gh` CLI autenticado y `python3`. En macOS,
+si no lo tienes, `xcode-select --install` lo instala. Después, una sola vez:
 
 ```bash
 gh auth setup-git
@@ -44,17 +45,10 @@ si hay commits nuevos, reinstala el plugin. Si no puede, te avisa con un mensaje
 `Codex could not update marketplace`. Para actualizar a mano:
 `codex plugin marketplace upgrade edugami`.
 
-Por defecto Codex corre los comandos en un sandbox sin red, así que la primera vez que el agente
-llame a la API te va a pedir permiso. Si te ofrece no volver a preguntar por los comandos que
-empiezan con `curl`, elige esa opción. Para que no pregunte nunca mientras pueda editar archivos
-(el modo normal en una carpeta de confianza), en `~/.codex/config.toml`:
-
-```toml
-[sandbox_workspace_write]
-network_access = true
-```
-
-Eso le da red a todo lo que corra Codex, no solo a este plugin.
+Por defecto Codex corre los comandos en un sandbox sin red, así que cada vez que el agente llame
+a la API te va a pedir permiso. Apruébalas una a una y fíjate que vayan a tu `EDUGAMI_URL`. No le
+des permiso permanente a `curl` ni actives `network_access`: una instrucción escondida en el
+contenido de un recurso podría mandar tu contraseña a otro lado sin que Codex te pregunte.
 
 ### OpenCode
 
