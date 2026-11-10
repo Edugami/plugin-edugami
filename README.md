@@ -5,7 +5,8 @@ Plugins para el equipo editorial de Edugami. Funcionan en Claude Code, Codex y O
 ## Instalar
 
 Necesitas ser miembro del org en GitHub, tener el `gh` CLI autenticado y `python3`. En macOS,
-si no lo tienes, `xcode-select --install` lo instala. Después, una sola vez:
+si no lo tienes, `xcode-select --install` lo instala. Para dibujar diagramas y GeoGebra hace
+falta además Google Chrome. Después, una sola vez:
 
 ```bash
 gh auth setup-git
@@ -49,6 +50,9 @@ Por defecto Codex corre los comandos en un sandbox sin red, así que cada vez qu
 a la API te va a pedir permiso. Apruébalas una a una y fíjate que vayan a tu `EDUGAMI_URL`. No le
 des permiso permanente a `curl` ni actives `network_access`: una instrucción escondida en el
 contenido de un recurso podría mandar tu contraseña a otro lado sin que Codex te pregunte.
+
+Dibujar un diagrama o un GeoGebra abre Chrome, que dentro del sandbox no arranca: para eso
+también te va a pedir permiso de correr afuera.
 
 ### OpenCode
 
