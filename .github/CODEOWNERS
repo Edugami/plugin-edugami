@@ -1,0 +1,10 @@
+# Todo PR a main necesita la aprobación de Carlos: el ruleset "Main (From PR)" ya exige review
+# de code owners, y sin este archivo esa regla no tenía a quién pedírsela.
+#
+# Los PRs que abre el mismo Carlos no los puede aprobar él (GitHub no deja aprobar un PR propio):
+# los mergea con el bypass de admin del ruleset. Es a propósito: sumar otro code owner le daría a
+# esa persona la aprobación de todos los demás PRs.
+#
+# Los syncs de edugami-platform y edugami-frontend empujan directo a main con un token de admin
+# del org, que el ruleset deja pasar: no los frena.
+* @C-Aguirre017
