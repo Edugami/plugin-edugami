@@ -50,6 +50,10 @@ OK. Si no le respondes, no escribe.
 
 No publica. Publicar lo decide un humano.
 
+Edita y crea GeoGebra y diagramas. Cada cambio es una versión nueva, y puedes volver a una
+anterior en la misma sesión. Para dibujarlos usa **Google Chrome**, sin abrir ventanas: tenlo
+instalado. Si no puede dibujar un diagrama, te entrega su JSON y no toca la pregunta.
+
 ## Plugins
 
 | Plugin | Qué hace |
