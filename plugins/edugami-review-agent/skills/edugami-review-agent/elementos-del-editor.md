@@ -46,31 +46,37 @@ deja reescribir enteros: reescribes el texto, pero cada elemento se copia tal cu
 que pierde su `data-diagram-url` no se le nota nada, pero desde ahí "Editar" lo abre como una
 foto plana y hay que rehacerlo desde cero.
 
-Antes de mandar el lote, compara la huella del original con la del nuevo:
+Antes de mandar el lote, compara la etiqueta de cada elemento del original con las del nuevo,
+atributos incluidos. Contarlos no basta: perder una fórmula y duplicar otra deja la misma
+cantidad.
 
 ```python
 import re
+from collections import Counter
 
-ELEMENTOS = {
-    'diagrama': r'data-is-diagram="true"',
-    'geogebra': r'data-is-geogebra="true"',
-    'formula': r'data-exp=',
-    'iframe': r'eg--iframe-wrapper|data-youtube-video',
-    'referencia': r'data-type="reference-container"',
-    'columnas': r'data-type="columns"',
-    'tabla': r'<table\b',
-    'mencion': r'question-mention|teaching-strategy-mention',
-}
+ETIQUETA = re.compile(r'<([a-z]+)\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>')
+MARCAS = ('data-exp=', 'eg--iframe-wrapper', 'data-youtube-video', 'data-reference-id',
+          'data-type="columns"', 'data-type="column"', 'question-mention',
+          'teaching-strategy-mention')
 
 def huella(html):
-    """Cada <img> entero, y cuántos hay de los demás elementos."""
-    imagenes = sorted(re.findall(r'<img\b[^>]*>', html))
-    return imagenes, {k: len(re.findall(p, html)) for k, p in ELEMENTOS.items()}
+    """La etiqueta de apertura de cada elemento del editor, con sus atributos."""
+    return Counter(m.group(0) for m in ETIQUETA.finditer(html)
+                   if m.group(1) in ('img', 'iframe', 'table', 'tr', 'th', 'td')
+                   or any(marca in m.group(0) for marca in MARCAS))
 
-assert huella(nuevo) == huella(original)   # salvo lo que agregas o cambias a propósito
+def diferencia(original, nuevo):
+    """Las etiquetas que desaparecen y las que aparecen."""
+    antes, despues = huella(original), huella(nuevo)
+    return list((antes - despues).elements()), list((despues - antes).elements())
+
+se_van, llegan = diferencia(original, nuevo)
 ```
 
-Si no da igual y no era a propósito, no lo mandes.
+Las dos listas tienen que ser exactamente lo que cambias a propósito: vacías si solo tocas texto
+(también el de una celda o el de la nota de una referencia), o la etiqueta vieja y la nueva si
+reemplazas una imagen. Cualquier otra cosa es un elemento perdido, duplicado o alterado: no lo
+mandes.
 
 ## Diagramas
 
@@ -222,21 +228,23 @@ curl -s -X PUT "$EDUGAMI_URL/images/upload.json?path=files/editor/$REVIEW_TASK_I
 
 ### Agregar o reemplazar una imagen
 
-1. Súbela (arriba) y toma la `url`. Si te pasan un link a una imagen de otro sitio, descárgala y
-   súbela: un link externo puede romperse o dejar de responder.
-2. Insértala dentro de un párrafo:
+1. Muéstralo en la confirmación, como cualquier cambio, y espera el OK. Todavía no subas nada: si
+   te dicen que no, no queda ningún archivo en el bucket.
+
+   ```
+   Pregunta 4 (rtsr 31) — enunciado
+     se sube grafico.png y se agrega como imagen después del primer párrafo
+   ```
+
+2. Con el OK, súbela (arriba) y toma la `url`. Si te pasaron un link a una imagen de otro sitio,
+   descárgala y súbela: un link externo puede romperse o dejar de responder.
+3. Insértala dentro de un párrafo:
 
    ```html
    <p><img src="URL" alt="Gráfico de barras con las ventas por mes" class="image-katex" style="width: 80%;"></p>
    ```
 
    Para reemplazar una que ya está, cambia solo su `src`. Si es un diagrama o un GeoGebra, no.
-3. En la confirmación muéstralo como cualquier cambio:
-
-   ```
-   Pregunta 4 (rtsr 31) — enunciado
-     se sube grafico.png y se agrega como imagen después del primer párrafo
-   ```
 
 **Nunca uses `data:` (base64) en un `src`.** El alumno la ve, pero el editor la descarta: la
 próxima persona que edite la pregunta la borra sin saberlo.
