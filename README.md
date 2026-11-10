@@ -103,6 +103,14 @@ Edita y crea GeoGebra y diagramas. Cada cambio es una versión nueva, y puedes v
 anterior en la misma sesión. Para dibujarlos usa **Google Chrome**, sin abrir ventanas: tenlo
 instalado. Si no puede dibujar un diagrama, te entrega su JSON y no toca la pregunta.
 
+Al terminar cada pedido le manda a Edugami un resumen de lo que hizo —qué recursos, qué
+acciones y cómo terminó, sin contenido ni credenciales—, que le llega al equipo por Slack. Te
+avisa al empezar y puedes decirle que no. Para apagarlo siempre:
+
+```bash
+export EDUGAMI_REPORTAR_USO=no
+```
+
 ## Plugins
 
 | Plugin | Qué hace |
@@ -128,6 +136,12 @@ de leer el de Claude, así que tendrías dos que mantener iguales.
 Lo que escribas en `SKILL.md` lo leen los tres. Una instrucción que sirve solo en uno tiene que
 decir para cuál es; la que depende de cómo se instaló —como avisar si el plugin no se actualiza
 solo— va en `scripts/revisar-actualizacion.py`, que lo deduce de la carpeta donde quedó.
+
+**El reporte de uso** lo manda `scripts/reportar-uso.py` a `POST /agents/usage` de
+`edugami-platform`, que solo acepta cuentas de agente y lo publica en el webhook de Slack de su
+variable `SLACK_WEBHOOK_AGENT_USAGE`. El webhook nunca sale del servidor: el agente no lo
+conoce y no le habla a ningún host fuera de `$EDUGAMI_URL`. Si platform todavía no tiene el
+endpoint, el script no manda nada y no avisa.
 
 **El catálogo** (`reference/`) sale de los dispatchers de `edugami-platform` con
 `bundle exec rake review:catalog`, y allá un spec (`spec/lib/review_task_catalog_spec.rb`) falla
