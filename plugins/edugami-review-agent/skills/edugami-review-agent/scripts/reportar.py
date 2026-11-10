@@ -133,9 +133,14 @@ def main():
     """Arma el reporte, inicia sesión y lo manda, o solo lo muestra con --vista-previa."""
     argumentos = sys.argv[1:]
     vista_previa = '--vista-previa' in argumentos
-    modo = next((a for a in argumentos if not a.startswith('--')), '')
-    if modo not in MODOS:
-        return 'AVISO: No mandé el reporte: falta decir si es `uso` o `error` (reportar.py uso|error).'
+    modos = [a for a in argumentos if a in MODOS]
+    # Estricto: una opción mal escrita (--vista-previaa) no puede terminar mandando sin mostrar.
+    raros = [a for a in argumentos if a not in MODOS and a != '--vista-previa']
+    if raros or len(modos) != 1:
+        return ('AVISO: No mandé el reporte: no entiendo {}. Se usa `reportar.py uso|error` y, '
+                'para ver lo que saldría sin mandarlo, `--vista-previa`.'
+                .format(' '.join(raros) or 'los argumentos'))
+    modo = modos[0]
     apagado = os.environ.get('EDUGAMI_REPORTAR_USO', '').strip().lower() in APAGADO
     if modo == 'uso' and apagado and not vista_previa:
         return 'OK: el reporte de uso está apagado (EDUGAMI_REPORTAR_USO); no se mandó nada.'
