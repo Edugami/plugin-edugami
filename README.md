@@ -1,26 +1,77 @@
 # claude-editorial
 
-Plugins de Claude Code para el equipo editorial de Edugami.
+Plugins para el equipo editorial de Edugami. Funcionan en Claude Code, Codex y OpenCode.
 
 ## Instalar
+
+Necesitas ser miembro del org en GitHub y tener el `gh` CLI autenticado. Después, una sola vez:
+
+```bash
+gh auth setup-git
+```
+
+Así `git` usa tu sesión de `gh`. Las actualizaciones automáticas nunca preguntan usuario y
+contraseña: si `git` te los pide para este repo, fallan.
+
+### Claude Code
 
 ```
 /plugin marketplace add Edugami/claude-editorial
 /plugin install edugami-review-agent@edugami
 ```
 
-Necesitas ser miembro del org en GitHub y tener el `gh` CLI autenticado.
-
 **Activa la actualización automática**, una sola vez: `/plugin` → pestaña **Marketplaces** →
 `edugami` → **Enable auto-update**. En los marketplaces que no son de Anthropic viene apagada, y
 sin ella te quedas con lo que había el día que instalaste. Revisa en segundo plano después de tu
-primer mensaje, y lo nuevo entra en la sesión siguiente (o con `/reload-plugins`).
-
-Ese chequeo usa tus credenciales de git y nunca pregunta: si `git` te pide usuario y contraseña
-para este repo, falla en silencio. `gh auth setup-git` lo arregla.
+primer mensaje, y lo nuevo entra en la sesión siguiente (o con `/reload-plugins`). Si falla, no
+avisa.
 
 Para actualizar a mano: `claude plugin marketplace update edugami` y después
 `claude plugin update edugami-review-agent@edugami`.
+
+### Codex
+
+```bash
+codex plugin marketplace add Edugami/claude-editorial
+codex plugin add edugami-review-agent@edugami
+```
+
+O desde `/plugins`, dentro de Codex. Agrega el marketplace así, con `Edugami/claude-editorial`,
+y no con la ruta de un clon: Codex no actualiza los marketplaces que vienen de una carpeta.
+
+La actualización automática no hay que activarla: cada vez que arranca, Codex revisa el repo y,
+si hay commits nuevos, reinstala el plugin. Si no puede, te avisa con un mensaje que empieza con
+`Codex could not update marketplace`. Para actualizar a mano:
+`codex plugin marketplace upgrade edugami`.
+
+Por defecto Codex corre los comandos en un sandbox sin red, así que la primera vez que el agente
+llame a la API te va a pedir permiso. Si te ofrece no volver a preguntar por los comandos que
+empiezan con `curl`, elige esa opción. Para que no pregunte nunca mientras pueda editar archivos
+(el modo normal en una carpeta de confianza), en `~/.codex/config.toml`:
+
+```toml
+[sandbox_workspace_write]
+network_access = true
+```
+
+Eso le da red a todo lo que corra Codex, no solo a este plugin.
+
+### OpenCode
+
+OpenCode no tiene marketplace: lee los skills de una carpeta. Clona el repo y enlaza el skill:
+
+```bash
+git clone https://github.com/Edugami/claude-editorial.git ~/.edugami/claude-editorial
+mkdir -p ~/.config/opencode/skills
+ln -s ~/.edugami/claude-editorial/plugins/edugami-review-agent/skills/edugami-review-agent \
+  ~/.config/opencode/skills/edugami-review-agent
+```
+
+Enlázalo, no lo copies: una copia no se actualiza nunca. Si el enlace quedó bien,
+`ls ~/.config/opencode/skills/edugami-review-agent/SKILL.md` encuentra el archivo.
+
+Para actualizar: `git -C ~/.edugami/claude-editorial pull`, y abre una sesión nueva. Eso no
+pasa solo, pero el agente revisa al empezar si tu clon está atrasado y te avisa.
 
 ## Configurar tu agente
 
@@ -62,13 +113,23 @@ instalado. Si no puede dibujar un diagrama, te entrega su JSON y no toca la preg
 
 ## Mantenimiento
 
-El skill tiene tres tipos de archivo, y solo uno se edita acá:
+El skill tiene cuatro tipos de archivo, y solo dos se editan acá:
 
 | Archivo | De dónde sale |
 |---|---|
 | `SKILL.md` | se escribe en este repo |
+| `scripts/` | se escribe en este repo |
 | `reference/*.md` | lo genera `edugami-platform` y llega solo |
 | `elementos-del-editor.md` | lo escribe `edugami-frontend` y llega solo |
+
+**Un solo plugin para los tres agentes.** Codex lee tal cual `.claude-plugin/marketplace.json` y
+`.claude-plugin/plugin.json`, y OpenCode lee la carpeta del skill: no hay manifiestos por agente
+que mantener. Si algún día agregas `.agents/plugins/marketplace.json`, Codex lo prefiere y deja
+de leer el de Claude, así que tendrías dos que mantener iguales.
+
+Lo que escribas en `SKILL.md` lo leen los tres. Una instrucción que sirve solo en uno tiene que
+decir para cuál es; la que depende de cómo se instaló —como avisar si el plugin no se actualiza
+solo— va en `scripts/revisar-actualizacion.py`, que lo deduce de la carpeta donde quedó.
 
 **El catálogo** (`reference/`) sale de los dispatchers de `edugami-platform` con
 `bundle exec rake review:catalog`, y allá un spec (`spec/lib/review_task_catalog_spec.rb`) falla
@@ -83,5 +144,6 @@ No edites acá ninguno de los dos: el próximo sync pisa el cambio. Cada workflo
 `CLAUDE_EDITORIAL_TOKEN` de su repo, un token con escritura sobre este.
 
 **El plugin no lleva `version`, a propósito.** Sin ella, Claude Code toma el commit como versión
-y todo lo que llega a `main` —a mano o por un sync— es una actualización. Con una `version` fija,
-quien ya instaló el plugin no recibe nada hasta que alguien la suba.
+y Codex reinstala el plugin cada vez que cambia el commit de `main`: todo lo que llega ahí —a mano
+o por un sync— es una actualización. Con una `version` fija, Claude Code no le entrega nada a
+quien ya instaló el plugin hasta que alguien la suba.

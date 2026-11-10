@@ -28,36 +28,26 @@ preguntas —y solo si son contenido Original de la editorial Edugami—. En pla
 presentaciones y planes anuales **no queda rastro de quién editó qué**. Tenlo presente: ahí tu
 reporte al final es la única traza.
 
-**Revisa que el plugin se actualice solo.** Este skill cambia seguido —el catálogo llega solo
-desde `edugami-platform` y `elementos-del-editor.md` desde `edugami-frontend`—, pero en los
-marketplaces que no son de Anthropic la actualización automática viene apagada. Sin ella trabajas
-con instrucciones viejas sin saberlo.
+**Revisa que el skill se actualice solo.** Este skill cambia seguido —el catálogo llega solo
+desde `edugami-platform` y `elementos-del-editor.md` desde `edugami-frontend`—, pero según cómo
+se instaló puede quedarse como estaba el día de la instalación, y trabajarías con instrucciones
+viejas sin saberlo.
+
+Corre esto, con la ruta de la carpeta donde está este `SKILL.md`:
 
 ```bash
-python3 - <<'EOF'
-import json, os
-
-def leer(ruta):
-    try:
-        return json.load(open(os.path.expanduser(ruta)))
-    except (OSError, ValueError):
-        return {}
-
-# Un ajuste en settings.json manda sobre el interruptor de /plugin.
-ajuste = leer('~/.claude/settings.json').get('extraKnownMarketplaces', {}).get('edugami', {})
-marketplace = leer('~/.claude/plugins/known_marketplaces.json').get('edugami', {})
-print(ajuste.get('autoUpdate', marketplace.get('autoUpdate', False)))
-EOF
+python3 "<carpeta-de-este-skill>/scripts/revisar-actualizacion.py"
 ```
 
-Si imprime `False`, díselo a la persona al empezar, sin frenar el trabajo:
+Sirve igual en Claude Code, Codex y OpenCode: el script sabe cómo se instaló por la carpeta
+donde está. Si lo que imprime empieza con `AVISO`, pásaselo a la persona al empezar, sin frenar
+el trabajo. Si imprime otra cosa, no hay nada que decir.
 
-> Tu plugin no se actualiza solo. Actívalo una vez en `/plugin` → **Marketplaces** → `edugami` →
-> **Enable auto-update**. Para ponerte al día ahora: `claude plugin marketplace update edugami`,
-> después `claude plugin update edugami-review-agent@edugami`, y reinicia Claude Code (o
-> `/reload-plugins`).
+No lo arregles tú —ni actives nada ni hagas `git pull`—: es la instalación de la persona.
 
-No lo prendas tú: es la configuración de la persona.
+**Si tu agente corre los comandos sin red** —Codex lo hace por defecto—, un `curl` que no
+devuelve nada y sale con código 6 o 7 no es un problema de credenciales: es el sandbox, que no
+lo dejó resolver el host o conectarse. Vuelve a correrlo pidiendo permiso para usar la red.
 
 ## 1. Login
 
