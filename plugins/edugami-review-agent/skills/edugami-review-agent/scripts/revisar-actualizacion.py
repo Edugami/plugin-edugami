@@ -20,7 +20,7 @@ import subprocess
 
 SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.sep + os.path.join('plugins', 'cache') + os.sep
-README = 'el README de Edugami/claude-editorial'
+README = 'el README de Edugami/plugin-edugami'
 
 
 def leer(ruta):
@@ -72,7 +72,7 @@ def codex(raiz):
         return 'OK: Codex trae lo nuevo de GitHub cada vez que arranca.'
     return ('AVISO: Tu plugin no se actualiza solo: Codex solo pone al día los que vienen de '
             'GitHub. Reinstálalo desde ahí: `codex plugin marketplace remove edugami`, '
-            '`codex plugin marketplace add Edugami/claude-editorial` y '
+            '`codex plugin marketplace add Edugami/plugin-edugami` y '
             '`codex plugin add edugami-review-agent@edugami`. Lo nuevo entra en la sesión '
             'siguiente.')
 

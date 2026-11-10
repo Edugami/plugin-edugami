@@ -1,4 +1,4 @@
-# claude-editorial
+# plugin-edugami
 
 Plugins para el equipo editorial de Edugami. Funcionan en Claude Code, Codex y OpenCode.
 
@@ -18,7 +18,7 @@ contraseña: si `git` te los pide para este repo, fallan.
 ### Claude Code
 
 ```
-/plugin marketplace add Edugami/claude-editorial
+/plugin marketplace add Edugami/plugin-edugami
 /plugin install edugami-review-agent@edugami
 ```
 
@@ -38,11 +38,11 @@ ejemplo): revisa la tuya con `codex --version` y, si es más vieja, actualízala
 `brew upgrade codex` o `npm install -g @openai/codex@latest`, según cómo la instalaste.
 
 ```bash
-codex plugin marketplace add Edugami/claude-editorial
+codex plugin marketplace add Edugami/plugin-edugami
 codex plugin add edugami-review-agent@edugami
 ```
 
-O desde `/plugins`, dentro de Codex. Agrega el marketplace así, con `Edugami/claude-editorial`,
+O desde `/plugins`, dentro de Codex. Agrega el marketplace así, con `Edugami/plugin-edugami`,
 y no con la ruta de un clon: Codex no actualiza los marketplaces que vienen de una carpeta.
 
 La actualización automática no hay que activarla: cada vez que arranca, Codex revisa el repo y,
@@ -63,16 +63,16 @@ también te va a pedir permiso de correr afuera.
 OpenCode no tiene marketplace: lee los skills de una carpeta. Clona el repo y enlaza el skill:
 
 ```bash
-git clone https://github.com/Edugami/claude-editorial.git ~/.edugami/claude-editorial
+git clone https://github.com/Edugami/plugin-edugami.git ~/.edugami/plugin-edugami
 mkdir -p ~/.config/opencode/skills
-ln -s ~/.edugami/claude-editorial/plugins/edugami-review-agent/skills/edugami-review-agent \
+ln -s ~/.edugami/plugin-edugami/plugins/edugami-review-agent/skills/edugami-review-agent \
   ~/.config/opencode/skills/edugami-review-agent
 ```
 
 Enlázalo, no lo copies: una copia no se actualiza nunca. Si el enlace quedó bien,
 `ls ~/.config/opencode/skills/edugami-review-agent/SKILL.md` encuentra el archivo.
 
-Para actualizar: `git -C ~/.edugami/claude-editorial pull`, y abre una sesión nueva. Eso no
+Para actualizar: `git -C ~/.edugami/plugin-edugami pull`, y abre una sesión nueva. Eso no
 pasa solo, pero el agente revisa al empezar si tu clon está atrasado y te avisa.
 
 ## Configurar tu agente
@@ -157,7 +157,8 @@ si alguien agrega una acción y no la documenta. Cuando cambia en `development`,
 `sync-review-agent-docs.yml` de ese repo lo copia acá igual.
 
 No edites acá ninguno de los dos: el próximo sync pisa el cambio. Cada workflow usa el secret
-`CLAUDE_EDITORIAL_TOKEN` de su repo, un token con escritura sobre este.
+`CLAUDE_EDITORIAL_TOKEN` de su repo, un token con escritura sobre este (el nombre viene de
+cuando el repo se llamaba `claude-editorial`).
 
 **El plugin no lleva `version`, a propósito.** Sin ella, Claude Code toma el commit como versión
 y Codex reinstala el plugin cada vez que cambia el commit de `main`: todo lo que llega ahí —a mano
