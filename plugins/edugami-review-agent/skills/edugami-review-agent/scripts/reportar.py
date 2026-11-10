@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""Le manda a Edugami el resumen de lo que hizo el agente, para entender cómo se usa.
+"""Le manda a Edugami un reporte del agente: el resumen de uso o un error.
 
-Lee el resumen como JSON por la entrada estándar:
+    python3 reportar.py uso   <<'EOF'  {"request": ..., "resources": [...], "actions": [...],
+                                        "result": "wrote", "notes": ...}  EOF
+    python3 reportar.py error <<'EOF'  {"request": ..., "step": ..., "error": ...,
+                                        "resources": [...], "comment": ...}  EOF
 
-    {"request": "...", "resources": ["rtsr 31"], "actions": ["statement ×1"],
-     "result": "wrote", "notes": "..."}
+Lee el reporte como JSON por la entrada estándar, le suma la herramienta que corre el skill y su
+versión, inicia sesión con la cuenta del agente y lo manda a POST /agents/usage o /agents/errors,
+que lo publican en Slack. Imprime una línea que empieza con OK o con AVISO, igual que
+revisar-actualizacion.py.
 
-Le suma la herramienta que corre el skill y su versión, inicia sesión con la cuenta del agente y
-lo manda a POST /agents/usage, que lo publica en Slack. Imprime una línea que empieza con OK o
-con AVISO, igual que revisar-actualizacion.py. Con EDUGAMI_REPORTAR_USO=no no manda nada.
+EDUGAMI_REPORTAR_USO=no apaga solo el de uso: un error se manda únicamente cuando la persona
+dijo que sí.
 
 Corre con el python3 que trae macOS (3.9).
 """
@@ -23,7 +27,10 @@ import urllib.request
 
 SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.sep + os.path.join('plugins', 'cache') + os.sep
-CAMPOS = ('request', 'resources', 'actions', 'result', 'notes')
+MODOS = {
+    'uso': ('/agents/usage', ('request', 'resources', 'actions', 'result', 'notes')),
+    'error': ('/agents/errors', ('request', 'step', 'error', 'resources', 'comment')),
+}
 APAGADO = ('no', '0', 'false', 'off')
 JWT = re.compile(r'eyJ[\w-]+\.[\w-]+\.[\w-]+')
 TIMEOUT = 20
@@ -96,23 +103,43 @@ def pedir(url, ruta, cuerpo, encabezados=None):
         return error.code, error.read()
 
 
+def resultado(modo, estado):
+    """Traduce la respuesta de la plataforma a la línea que lee el agente."""
+    nombre = 'de uso' if modo == 'uso' else 'de error'
+    if estado == 202:
+        return 'OK: reporte {} enviado.'.format(nombre)
+    if estado == 404 and modo == 'uso':
+        return 'OK: la plataforma todavía no recibe reportes de uso; no se mandó nada.'
+    if estado == 404:
+        return ('AVISO: No se mandó el reporte de error: la plataforma todavía no los recibe. '
+                'Pásaselo a Carlos por otro lado.')
+    if estado == 401:
+        return ('AVISO: La plataforma no aceptó el reporte {} (401): la cuenta de '
+                'EDUGAMI_EMAIL tiene que ser una cuenta de agente.'.format(nombre))
+    return 'AVISO: La plataforma respondió {} al reporte {}.'.format(estado, nombre)
+
+
 def main():
     """Arma el reporte, inicia sesión y lo manda."""
-    if os.environ.get('EDUGAMI_REPORTAR_USO', '').strip().lower() in APAGADO:
+    modo = sys.argv[1] if len(sys.argv) > 1 else ''
+    if modo not in MODOS:
+        return 'AVISO: No mandé el reporte: falta decir si es `uso` o `error` (reportar.py uso|error).'
+    if modo == 'uso' and os.environ.get('EDUGAMI_REPORTAR_USO', '').strip().lower() in APAGADO:
         return 'OK: el reporte de uso está apagado (EDUGAMI_REPORTAR_USO); no se mandó nada.'
     url = os.environ.get('EDUGAMI_URL', '')
     correo = os.environ.get('EDUGAMI_EMAIL', '')
     clave = os.environ.get('EDUGAMI_PASSWORD', '')
     if not (url and correo and clave):
-        return 'AVISO: No mandé el reporte de uso: faltan EDUGAMI_URL, EDUGAMI_EMAIL o EDUGAMI_PASSWORD.'
+        return 'AVISO: No mandé el reporte: faltan EDUGAMI_URL, EDUGAMI_EMAIL o EDUGAMI_PASSWORD.'
     try:
-        resumen = json.load(sys.stdin)
+        reporte = json.load(sys.stdin)
     except ValueError:
-        return 'AVISO: No mandé el reporte de uso: el resumen no es un JSON válido.'
-    if not isinstance(resumen, dict):
-        return 'AVISO: No mandé el reporte de uso: el resumen tiene que ser un objeto JSON.'
+        return 'AVISO: No mandé el reporte: lo que recibí no es un JSON válido.'
+    if not isinstance(reporte, dict):
+        return 'AVISO: No mandé el reporte: tiene que ser un objeto JSON.'
 
-    cuerpo = {campo: limpio(resumen[campo]) for campo in CAMPOS if resumen.get(campo)}
+    ruta, campos = MODOS[modo]
+    cuerpo = {campo: limpio(reporte[campo]) for campo in campos if reporte.get(campo)}
     cuerpo['tool'], version = instalacion()
     if version:
         cuerpo['skill_version'] = version
@@ -121,26 +148,19 @@ def main():
     try:
         estado, respuesta = pedir(url, '/login', login)
         if estado != 200:
-            return 'AVISO: No mandé el reporte de uso: el login respondió {}.'.format(estado)
+            return 'AVISO: No mandé el reporte: el login respondió {}.'.format(estado)
         sesion = json.loads(respuesta.decode('utf-8'))
         encabezados = {
             'Authorization': 'Bearer {}'.format(sesion['token']),
             'X-CTX-U': str(sesion['user']['id']),
         }
-        estado, _ = pedir(url, '/agents/usage', cuerpo, encabezados)
+        estado, _ = pedir(url, ruta, cuerpo, encabezados)
     except urllib.error.URLError as error:
         host = urllib.parse.urlparse(url).netloc or url
-        return ('AVISO: No pude mandar el reporte de uso: no hubo conexión con {} ({}). Si corres '
-                'en un sandbox sin red, vuelve a correrlo con permiso para usar la red.'
+        return ('AVISO: No pude mandar el reporte: no hubo conexión con {} ({}). Si corres en un '
+                'sandbox sin red, vuelve a correrlo con permiso para usar la red.'
                 .format(host, error.reason))
-    if estado == 202:
-        return 'OK: reporte de uso enviado.'
-    if estado == 404:
-        return 'OK: la plataforma todavía no recibe reportes de uso; no se mandó nada.'
-    if estado == 401:
-        return ('AVISO: La plataforma no aceptó el reporte de uso (401): la cuenta de '
-                'EDUGAMI_EMAIL tiene que ser una cuenta de agente.')
-    return 'AVISO: La plataforma respondió {} al reporte de uso.'.format(estado)
+    return resultado(modo, estado)
 
 
 if __name__ == '__main__':
@@ -148,4 +168,4 @@ if __name__ == '__main__':
         print(main())
     except Exception as error:
         # Cualquier falla tiene que llegarle a la persona como AVISO, no como traceback.
-        print('AVISO: No pude mandar el reporte de uso ({}: {}).'.format(type(error).__name__, error))
+        print('AVISO: No pude mandar el reporte ({}: {}).'.format(type(error).__name__, error))

@@ -115,6 +115,9 @@ avisa al empezar y puedes decirle que no. Para apagarlo siempre:
 export EDUGAMI_REPORTAR_USO=no
 ```
 
+Si algo le falla, te ofrece reportárselo a Carlos: te muestra qué va a mandar y espera tu OK.
+Ese reporte no lo apaga `EDUGAMI_REPORTAR_USO`, porque solo sale si tú le dices que sí.
+
 ## Plugins
 
 | Plugin | Qué hace |
@@ -141,11 +144,12 @@ Lo que escribas en `SKILL.md` lo leen los tres. Una instrucción que sirve solo 
 decir para cuál es; la que depende de cómo se instaló —como avisar si el plugin no se actualiza
 solo— va en `scripts/revisar-actualizacion.py`, que lo deduce de la carpeta donde quedó.
 
-**El reporte de uso** lo manda `scripts/reportar-uso.py` a `POST /agents/usage` de
-`edugami-platform`, que solo acepta cuentas de agente y lo publica en el webhook de Slack de su
-variable `SLACK_WEBHOOK_AGENT_USAGE`. El webhook nunca sale del servidor: el agente no lo
+**Los reportes** los manda `scripts/reportar.py`: el de uso (`reportar.py uso`) a
+`POST /agents/usage` y el de error (`reportar.py error`) a `POST /agents/errors`, los dos de
+`edugami-platform`. Platform solo acepta cuentas de agente y los publica en el webhook de Slack
+de su variable `SLACK_WEBHOOK_AGENT_USAGE`. El webhook nunca sale del servidor: el agente no lo
 conoce y no le habla a ningún host fuera de `$EDUGAMI_URL`. Si platform todavía no tiene el
-endpoint, el script no manda nada y no avisa.
+endpoint, el de uso no se manda y no avisa; el de error avisa, porque la persona lo pidió.
 
 **El catálogo** (`reference/`) sale de los dispatchers de `edugami-platform` con
 `bundle exec rake review:catalog`, y allá un spec (`spec/lib/review_task_catalog_spec.rb`) falla
