@@ -33,6 +33,11 @@ MODOS = {
 }
 APAGADO = ('no', '0', 'false', 'off')
 JWT = re.compile(r'eyJ[\w-]+\.[\w-]+\.[\w-]+')
+# Los mismos que borra platform (ClientErrorReporter), para que ni siquiera lleguen allá.
+BEARER = re.compile(r'\bBearer\s+[\w\-.~+/]+=*', re.I)
+SECRETO = re.compile(r'\b(access_token|refresh_token|api_key|apikey|authorization|password|passwd|'
+                     r'pwd|secret|token|jwt|session_id|sessionid|session|auth)'
+                     r'(["\']?\s*[:=]\s*["\']?)[^\s,&"\']+', re.I)
 TIMEOUT = 20
 
 
@@ -76,11 +81,13 @@ def instalacion():
 
 
 def limpiar(texto):
-    """Borra la contraseña y cualquier token que se haya colado en el texto."""
+    """Borra la contraseña, los tokens y los secretos con nombre que se hayan colado en el texto."""
     clave = os.environ.get('EDUGAMI_PASSWORD', '')
     if clave:
         texto = texto.replace(clave, '[FILTRADO]')
-    return JWT.sub('[FILTRADO]', texto)
+    texto = JWT.sub('[FILTRADO]', texto)
+    texto = BEARER.sub('Bearer [FILTRADO]', texto)
+    return SECRETO.sub(r'\1\2[FILTRADO]', texto)
 
 
 def limpio(valor):

@@ -516,7 +516,8 @@ EOF
 
 - `step`: qué estabas haciendo: el request (método, ruta y acción) o el paso del skill.
 - `error`: lo que respondió la API o el script, tal cual y recortado. Si trae contenido de la
-  pregunta, sácalo.
+  pregunta, o un token, una contraseña o una clave, sácalos ya en lo que muestras: el script los
+  borra igual, pero lo que la persona aprueba tiene que ser lo que sale.
 - `comment`, si hace falta: lo que la persona quiera agregar, con sus palabras.
 
 Va con las mismas reglas que el reporte de uso: nunca contenido de los recursos, credenciales,
