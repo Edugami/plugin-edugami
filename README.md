@@ -55,6 +55,7 @@ mano. Salen de los dispatchers de `edugami-platform`:
 bundle exec rake review:catalog     # escribe .claude/context/review/actions/
 ```
 
+<!-- TODO(#3): traer el catálogo y los elementos del editor con una Action, no a mano -->
 Allá hay un spec (`spec/lib/review_task_catalog_spec.rb`) que falla si alguien agrega una
 acción al código y no la documenta, o si el catálogo quedó desactualizado. **Pero no alcanza
 a este repo**: cuando los archivos cambien hay que copiarlos acá a mano.
