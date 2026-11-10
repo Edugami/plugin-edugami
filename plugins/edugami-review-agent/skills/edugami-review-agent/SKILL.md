@@ -251,6 +251,10 @@ Pregunta 7 (rtsr 34) — dificultad
 Pregunta 9 (rtsr 36) — enunciado
   se sube grafico.png y se agrega como imagen después del primer párrafo
 
+Pregunta 11 (rtsr 38) — GeoGebra del enunciado, v1 → v2
+  la recta g pasa a y = -x + 1; el resto de la construcción queda igual
+  el PNG nuevo está en /tmp/edugami/38/ggb-v2.png
+
 ¿Los mando?
 ```
 
@@ -301,9 +305,47 @@ toca antes de armar el lote**: son 159 acciones y ninguna se adivina por el nomb
 Si una acción no está en esos archivos, **no existe**: no la inventes.
 
 Aparte del catálogo: si el campo que vas a tocar trae **imágenes, diagramas, GeoGebra, iframes,
-referencias, columnas o menciones `@`**, o te piden agregar una imagen, abre también
-[`elementos-del-editor.md`](elementos-del-editor.md). Ahí está cómo se ve cada uno en el HTML,
-qué puedes hacer con él y cómo subir un archivo.
+referencias, columnas o menciones `@`**, o te piden agregar una imagen o crear un diagrama o un
+GeoGebra, abre también [`elementos-del-editor.md`](elementos-del-editor.md). Ahí está cómo se ve
+cada uno en el HTML, qué puedes hacer con él y cómo subir un archivo.
+
+### Diagramas y GeoGebra: cada cambio es una versión nueva
+
+Un diagrama o un GeoGebra no es una imagen cualquiera: detrás del PNG hay una fuente que el editor
+vuelve a abrir —el JSON del diagrama, la construcción `.ggb`— y el PNG se dibuja desde ella. Antes
+de tocar una imagen mira sus atributos: `data-is-diagram` y `data-is-geogebra` dicen cuál es, y
+cada uno se edita distinto. Cómo, en [`elementos-del-editor.md`](elementos-del-editor.md).
+
+Editarlos nunca modifica sus archivos: subes una fuente nueva con su PNG y el `<img>` pasa a
+apuntar al par nuevo. Cada cambio es una **versión**, y las anteriores siguen intactas en el
+bucket. Llévalas durante la sesión, numeradas, con lo que cambió en cada una y dónde está:
+
+```
+Pregunta 11 (rtsr 38) — GeoGebra del enunciado
+  v1  original                             png …/png/1794…_.png   ggb …/ggb/1794…_.ggb
+  v2  la recta g pasa a y = -x + 1         /tmp/edugami/38/ggb-v2.png  (no se subió)
+  v3  v2 + el punto A se llama "Vértice"   png …/png/1795…_.png   ggb …/ggb/1795…_.ggb  ← en el enunciado
+```
+
+- Cada versión parte de la que te indiquen; si no dicen nada, de la última.
+- **Muéstrala antes de subirla.** El PNG lo generas en tu máquina con Chrome sin ventana, y eso
+  no es escribir: ábrelo con `open` para que la persona lo vea. El de un GeoGebra lo exporta el
+  applet de GeoGebra; el de un diagrama, una página de la plataforma con el mismo código del
+  editor. Tarda entre 2 y 8 segundos.
+- **Sube solo la que aprueben.** Las demás se quedan en tu máquina, por si después las piden.
+- **Volver a una versión que ya subiste no sube nada:** es poner sus dos URL de vuelta en el
+  `<img>`. Igual es un cambio en el contenido, y va con su confirmación.
+- La plataforma no guarda esta lista: vive solo en tu sesión. Ponla en tu reporte final, con la
+  versión que quedó en el contenido.
+
+**Con GeoGebra, el error típico es subir el `.ggb` binario.** La plataforma guarda la
+construcción como texto en base64, y el editor no abre el binario: la pregunta se ve bien, pero
+al editar el gráfico sale "error al abrir el archivo". Ya le pasó a una persona del equipo
+editorial. Si te pasan un archivo `.ggb`, conviértelo a base64 antes de usarlo. Crear, editar,
+partir de un `.ggb` y respetar el recorte están probados (10-11-2026, Chrome en macOS).
+
+**Si no puedes dibujar el PNG de un diagrama** —no hay Chrome, la página no responde o la sesión
+no sirve—, no toques el contenido: entrega el JSON en un archivo y di qué falló.
 
 ### NO edites una pregunta que ya tiene respuestas
 
@@ -367,13 +409,15 @@ editas normal.
 10. `updateTags` espera `content.data = { "tags": [...] }` en preguntas y cápsulas, pero un
    array pelado en planificaciones y planes anuales.
 11. **Los elementos del editor se respetan.** Cada imagen, diagrama, iframe o mención `@` del
-   campo sale igual que entró, atributos incluidos —compara la `huella` antes de mandar—, y lo
-   que agregues va con la forma que el editor reconoce: nunca un `src` en `data:` ni un
-   `<iframe>` suelto. Lo que el editor no reconoce el alumno lo ve igual, hasta que alguien
-   edita esa pregunta y se borra. Todo en [`elementos-del-editor.md`](elementos-del-editor.md).
-12. **Los diagramas y los GeoGebra no se editan por la API.** Su PNG lo dibuja el navegador al
-   guardar: si cambias la fuente, el alumno sigue viendo el dibujo viejo. Si tienen un error,
-   repórtalo y deriva a la plataforma.
+   campo sale igual que entró, atributos incluidos, salvo el que cambias a propósito —compara la
+   `huella` antes de mandar—, y lo que agregues va con la forma que el editor reconoce: nunca un
+   `src` en `data:` ni un `<iframe>` suelto. Lo que el editor no reconoce el alumno lo ve igual,
+   hasta que alguien edita esa pregunta y se borra. Todo en
+   [`elementos-del-editor.md`](elementos-del-editor.md).
+12. **Los diagramas y los GeoGebra se editan como versión nueva.** El PNG se dibuja desde su
+   fuente y los dos tienen que mostrar lo mismo: nunca cambies uno sin el otro, nunca sobrescribas
+   un archivo y nunca los reemplaces por una imagen plana. Si no puedes generar el PNG, no toques
+   el contenido: entrega la fuente. Ver "Diagramas y GeoGebra: cada cambio es una versión nueva".
 
 ## 5. El banco de preguntas
 
@@ -440,6 +484,9 @@ aprobada, no que el borrador esté cerrado.
 - Si editaste una guía o una pregunta, revisa el `change-history` que corresponde —el del
   sub-recurso si editaste contenido— y verifica que tu cambio aparece con tu `user_id`. En
   planificaciones, presentaciones y planes anuales ese endpoint no existe: compara el GET.
+- Cada diagrama o GeoGebra que tocaste apunta a un par de la misma versión —su `src` y su
+  fuente—. Tu reporte trae la lista de versiones, y el JSON de cada diagrama que no pudiste
+  dibujar.
 - Confirma que lo que escribiste es lo mismo que la persona aprobó, ni más ni menos.
 - Si encontraste otros problemas que no te pidieron arreglar, **repórtalos sin tocarlos**.
   Arreglar de más es tan malo como arreglar de menos: quien revisa necesita saber qué cambió.
