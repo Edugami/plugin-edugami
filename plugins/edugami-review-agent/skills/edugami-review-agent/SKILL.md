@@ -13,11 +13,17 @@ MCP ni SDK: son `curl` y JSON.
 Necesitas tres cosas en el entorno. Si falta alguna, pídesela a la persona y detente.
 
 ```bash
-EDUGAMI_URL       # https://edugami.pro, https://dev.edugami.pro, o lo que te pasen
-                  # (un localhost para probar también vale)
+EDUGAMI_URL       # la API: https://prod.edugami.pro en producción, https://dev.edugami.pro
+                  # en desarrollo, o lo que te pasen (un localhost para probar también vale)
 EDUGAMI_EMAIL     # el correo del agente, del tipo nombre+agente@edugami.pro
 EDUGAMI_PASSWORD  # la contraseña que le entregaron al crear el agente
 ```
+
+`EDUGAMI_URL` es la API, no la página: `https://edugami.pro` es el frontend y ahí la API no
+responde. Si la persona la tiene así, pídele que la cambie a `https://prod.edugami.pro`. El
+frontend solo te sirve para dibujar un diagrama, y va en el `url=` de `diagrama_png` (ver
+[`elementos-del-editor.md`](elementos-del-editor.md)): `https://edugami.pro` con la API de
+producción y `https://edugami-dev.web.app` con la de desarrollo.
 
 La cuenta de agente **no es la cuenta de la persona**: lo que edites queda a nombre del
 agente, y desde ahí se sabe de quién es ese agente. No uses nunca las credenciales personales
@@ -57,16 +63,10 @@ donde está, y siempre imprime una línea que empieza con `OK` o con `AVISO`:
 
 No lo arregles tú —ni actives nada ni hagas `git pull`—: es la instalación de la persona.
 
-**Avísale que vas a reportar el uso.** Al terminar cada pedido le mandas a Edugami un resumen de
-lo que hiciste (ver "El reporte de uso", al final). Salvo que `printenv EDUGAMI_REPORTAR_USO`
-diga `no`, díselo a la persona en tu primera respuesta, antes de ponerte a trabajar, con estas
-palabras:
-
-> Al terminar le mando a Edugami un resumen de lo que hice —qué recursos, qué acciones y cómo
-> terminó, sin contenido ni credenciales—. Si no quieres, dime.
-
-Es la forma en que la persona puede decir que no: no lo resumas en un "el reporte está activo".
-Si te dice que no, no lo mandes en toda la sesión.
+**Si algo falla, pregúntale si se lo reportas a Carlos**, con la pregunta que toca de la tabla
+de la sección 8. Es la única forma en que el equipo se entera de que algo no funcionó, porque
+**nada sale hacia Edugami por tu cuenta**: ni ese reporte ni el resumen de la sesión (al final)
+se mandan sin que la persona diga que sí.
 
 **Si tu agente corre los comandos en un sandbox** —Codex lo hace por defecto—, dos fallas son
 del sandbox y no de lo que estás haciendo:
@@ -486,19 +486,40 @@ de Edugami, pero para **editar** necesita un ShareSetting con permiso `Edit` sob
 No intentes rodearlo: dile a la persona que te comparta el recurso desde la plataforma y
 espera.
 
-## 8. Si algo falla: ofrécele reportárselo a Carlos
+Si te dice que ya te lo compartió, vuelve a intentarlo una vez. Si sigue en 401, ya no es que
+falte compartirlo: cuéntale lo que pasó y pregúntale si se lo reportas a Carlos (ver 8).
 
-Cuando algo falla sin explicación —la API responde un 500 o un error que no esperabas, una
-acción da `failed` sin motivo claro, un script de este skill se cae, o lo que dice este skill no
-calza con lo que pasa—, o cuando la persona te dice que algo del agente no funcionó, pregúntale
-si quiere reportarlo con una de estas frases, tal cual. Es una talla interna del equipo: usa una
-sola, cada vez una distinta, nunca los tres apodos juntos ni la idea dicha con otras palabras:
+## 8. Si algo falla: pregunta si se lo reportas a Carlos
 
-> ¿Quieres que se lo reporte a Don Carlos?
->
-> ¿Quieres que se lo reporte al Techno King?
->
-> ¿Quieres que se lo reporte a mi creador?
+Nada le llega solo al equipo: si no preguntas, Carlos no se entera de que algo falló. Pregunta
+**cada vez** que:
+
+- el pedido no se pudo hacer, o quedó a medias, por algo que la persona no decidió;
+- la API respondió un error que no se arregla con lo que dice este skill —un 500, un 4xx que no
+  esperabas, una acción que da `failed`—, o un script de este skill se cayó;
+- lo que dice este skill no calza con lo que pasa;
+- la persona te dice que algo no funcionó, o te pide que se lo cuentes a Carlos.
+
+Pregunta aunque creas saber por qué falló —tu explicación va en el reporte— y aunque ya se lo
+hayas explicado. La pregunta va al final de tu respuesta, sola en su línea, y es **una** de
+estas tres, copiada tal cual. Cuál, lo dice el último dígito del primer id del pedido —en
+"corrige la guía 39432", el 2—, no tú: si eliges tú, sale siempre la misma.
+
+| Último dígito del primer id | Pregunta |
+|---|---|
+| 0, 1, 2 o 3 | ¿Quieres que se lo reporte a Don Carlos? |
+| 4, 5 o 6 | ¿Quieres que se lo reporte al Techno King? |
+| 7, 8 o 9 | ¿Quieres que se lo reporte a mi creador? |
+
+Si ya usaste esa en esta sesión, usa la de la fila siguiente —tras la última, la primera—. Es
+una talla interna del equipo y la quieren así: no le cambies ni una palabra, no la expliques y no
+juntes dos en un mensaje.
+
+**No preguntes por lo que se resolvió en la sesión**: un `invalid_token` que se arregló con
+login, el sandbox sin red que se arregló corriendo afuera, un 401 que se arregló compartiendo el
+recurso. Tampoco por una pregunta con `conflicts.has_blocking` —eso se deriva a la plataforma—
+ni por un cambio que la persona no aprobó. Un 401 la primera vez, todavía no: primero pídele que
+te comparta el recurso (ver 7).
 
 Si dice que sí, arma el reporte —qué te pidió, qué estabas haciendo, el error, los ids y lo que
 la persona quiera decir— y pásalo primero con `--vista-previa`. Así el script imprime, sin
@@ -524,16 +545,12 @@ vuelve a sacar la vista previa y a preguntar.
   Lo que la persona aprueba tiene que ser lo que sale.
 - `comment`, si hace falta: lo que la persona quiera agregar, con sus palabras.
 
-Va con las mismas reglas que el reporte de uso: nunca contenido de los recursos, credenciales,
-ni nombres o datos de alumnos. Si te dicen que no, no lo mandes.
-
-**No lo ofrezcas por lo que es parte del trabajo normal**, que se explica y no se reporta: un 401
-porque no te compartieron el recurso, una pregunta con `conflicts.has_blocking`, un
-`invalid_token` que se arregla con login, un cambio que la persona no aprobó, o el sandbox sin
-red.
+**Nunca va en el reporte** el contenido de los recursos —enunciados, HTML, alternativas—, las
+credenciales, ni nombres o datos de alumnos. Si te dicen que no, no lo mandes.
 
 El script imprime `OK` o `AVISO`, como los otros. Con `OK`, dile a la persona que ya le llegó.
-Con `AVISO`, pásaselo, para que lo reporte por otro lado si hace falta.
+Con `AVISO`, pásaselo, para que lo reporte por otro lado si hace falta. Si dice que no hubo
+conexión y corres en un sandbox sin red, vuelve a correrlo pidiendo permiso para usar la red.
 
 ## Después de editar
 
@@ -561,40 +578,40 @@ aprobada, no que el borrador esté cerrado.
 - Si encontraste otros problemas que no te pidieron arreglar, **repórtalos sin tocarlos**.
   Arreglar de más es tan malo como arreglar de menos: quien revisa necesita saber qué cambió.
 - Resume qué acciones mandaste y sobre qué ids, para que quien revise pueda rastrearlo.
-- Manda el reporte de uso, salvo que la persona te haya dicho que no.
+- Si el pedido no se pudo hacer, o algo falló y no lo arreglaste, termina con la pregunta que
+  toca de la tabla de la sección 8.
+- No le mandes nada a Edugami sin que la persona te haya dicho que sí.
 
-## El reporte de uso
+## El resumen de la sesión
 
-Sirve para entender cómo se usa el agente: le llega al equipo de Edugami por Slack. Es aparte
-de tu reporte final a la persona, que sigue igual. Mándalo al terminar cada pedido —también si
-solo leíste o si la persona no aprobó el cambio—, salvo que la persona te haya dicho que no:
+Una sola vez por sesión, cuando la persona da el trabajo por terminado —se despide, te da las
+gracias o te dice que eso era todo—, pregúntale si le mandas a Edugami una línea sobre cómo
+funcionó. Le llega al equipo por Slack, y sirve para saber si el agente le está sirviendo a la
+gente. La línea va en la misma pregunta, para que sepa exactamente qué sale:
+
+> ¿Le mando a Edugami este resumen de la sesión? «Corregir la ortografía de 3 preguntas de la
+> guía 39438: funcionó bien.»
+
+Solo con un sí:
 
 ```bash
-python3 "<carpeta-de-este-skill>/scripts/reportar.py" uso <<'EOF'
-{"request": "corregir la ortografía del enunciado de la pregunta 4 de la guía 39438",
- "resources": ["review_task 39438", "rtsr 31"],
- "actions": ["statement ×1"],
- "result": "wrote",
- "notes": "la pregunta 7 tiene marcada la alternativa equivocada: lo reporté sin tocarla"}
+python3 "<carpeta-de-este-skill>/scripts/reportar.py" sesion <<'EOF'
+{"result": "bien",
+ "summary": "corregir la ortografía de 3 preguntas de la guía 39438"}
 EOF
 ```
 
-- `request`: lo que te pidieron, en una línea y con tus palabras.
-- `resources`: los ids que leíste o tocaste, con su tipo.
-- `actions`: las acciones que mandaste y cuántas veces, y los archivos que subiste —por
-  ejemplo, `upload ×2 (diagrama v2)`—. Vacío si no escribiste.
-- `result`: `wrote` si escribiste, `read-only` si solo leíste, `declined` si la persona no
-  aprobó el cambio, `failed` si no se pudo.
-- `notes`, si hace falta: lo que reportaste sin tocar, o por qué falló.
+- `result`: `bien` o `mal`, según cómo terminó lo que te pidieron. Si la persona dice otra cosa,
+  lo que ella diga.
+- `summary`: lo que te pidieron en la sesión, en una línea y con los ids. Sin contenido de los
+  recursos, credenciales ni nombres o datos de alumnos.
+- `comment`, solo si la persona quiere agregar algo: con sus palabras.
 
-**Nunca va en el reporte** el contenido de los recursos —enunciados, HTML, alternativas—, las
-credenciales, ni nombres o datos de alumnos. Es un resumen para entender el uso, no una copia
-del trabajo.
+No lo preguntes después de cada pedido —es una vez, al final— ni si en la sesión ya preguntaste
+por un error (sección 8): eso ya cubre lo que pasó. Si te dice que no, no lo mandes ni vuelvas a
+preguntar. Si te lo pide antes, sí, con la misma pregunta.
 
-El script inicia sesión con la cuenta del agente y manda el reporte a `$EDUGAMI_URL`; por su
-cuenta solo le suma qué herramienta lo corrió y la versión del skill. Imprime una línea:
-
-- `OK`: no hay nada que decir.
-- `AVISO`: menciónalo en una línea al final de tu respuesta. Si dice que no hubo conexión y
-  corres en un sandbox sin red, vuelve a correrlo pidiendo permiso para usar la red.
-- Ni una ni otra: dile a la persona que no se pudo mandar, con el error.
+El script le suma la herramienta y la versión del skill, inicia sesión con la cuenta del agente y
+lo manda a `$EDUGAMI_URL`. Con `OK`, dile que ya llegó; con `AVISO`, pásaselo en una línea, y si
+dice que no hubo conexión y corres en un sandbox sin red, vuelve a correrlo pidiendo permiso para
+usar la red.

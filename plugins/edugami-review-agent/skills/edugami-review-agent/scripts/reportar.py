@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
-"""Le manda a Edugami un reporte del agente: el resumen de uso o un error.
+"""Le manda a Edugami un reporte que la persona aprobó: un error o el resumen de la sesión.
 
-    python3 reportar.py uso   <<'EOF'  {"request": ..., "resources": [...], "actions": [...],
-                                        "result": "wrote", "notes": ...}  EOF
-    python3 reportar.py error <<'EOF'  {"request": ..., "step": ..., "error": ...,
-                                        "resources": [...], "comment": ...}  EOF
+    python3 reportar.py error  <<'EOF'  {"request": ..., "step": ..., "error": ...,
+                                         "resources": [...], "comment": ...}  EOF
+    python3 reportar.py sesion <<'EOF'  {"result": "bien" | "mal", "summary": ...,
+                                         "comment": ...}  EOF
+
+Nada se manda solo: el agente lo corre únicamente cuando la persona le dijo que sí.
 
 Lee el reporte como JSON por la entrada estándar, le suma la herramienta que corre el skill y su
-versión, inicia sesión con la cuenta del agente y lo manda a POST /agents/usage o /agents/errors,
-que lo publican en Slack. Imprime una línea que empieza con OK o con AVISO, igual que
-revisar-actualizacion.py.
+versión, inicia sesión con la cuenta del agente y lo manda a POST /agents/errors o
+/agents/usage, que lo publican en Slack. Imprime una línea que empieza con OK o con AVISO, igual
+que revisar-actualizacion.py.
 
-EDUGAMI_REPORTAR_USO=no apaga solo el de uso: un error se manda únicamente cuando la persona
-dijo que sí.
+El resumen viaja en los campos que /agents/usage ya publica: "result" como "✅ Funcionó bien" o
+"⚠️ Funcionó mal", "summary" en "request" (el "Pedido" del mensaje) y "comment" en "notes"
+("Observaciones").
 
 Con --vista-previa no inicia sesión ni manda nada: imprime el cuerpo exacto que mandaría, ya
 limpio y con la herramienta y la versión, para que la persona apruebe eso mismo.
@@ -30,11 +33,14 @@ import urllib.request
 
 SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.sep + os.path.join('plugins', 'cache') + os.sep
+# modo: (ruta, cómo se llama en los mensajes)
 MODOS = {
-    'uso': ('/agents/usage', ('request', 'resources', 'actions', 'result', 'notes')),
-    'error': ('/agents/errors', ('request', 'step', 'error', 'resources', 'comment')),
+    'error': ('/agents/errors', 'reporte de error'),
+    'sesion': ('/agents/usage', 'resumen de la sesión'),
 }
-APAGADO = ('no', '0', 'false', 'off')
+CAMPOS_ERROR = ('request', 'step', 'error', 'resources', 'comment')
+RESULTADOS = {'bien': '✅ Funcionó bien', 'mal': '⚠️ Funcionó mal'}
+CAMPOS_SESION = (('summary', 'request'), ('comment', 'notes'))
 JWT = re.compile(r'eyJ[\w-]+\.[\w-]+\.[\w-]+')
 # Los mismos que borra platform (ClientErrorReporter), para que ni siquiera lleguen allá.
 BEARER = re.compile(r'\bBearer\s+[\w\-.~+/]+=*', re.I)
@@ -113,20 +119,32 @@ def pedir(url, ruta, cuerpo, encabezados=None):
         return error.code, error.read()
 
 
+def armar(modo, reporte):
+    """Devuelve el cuerpo que va a la plataforma, o None si el resumen no dice bien o mal."""
+    if modo == 'error':
+        return {campo: limpio(reporte[campo]) for campo in CAMPOS_ERROR if reporte.get(campo)}
+    resultado_sesion = RESULTADOS.get(str(reporte.get('result', '')).strip().lower())
+    if not resultado_sesion:
+        return None
+    cuerpo = {'result': resultado_sesion}
+    for campo, destino in CAMPOS_SESION:
+        if reporte.get(campo):
+            cuerpo[destino] = limpio(reporte[campo])
+    return cuerpo
+
+
 def resultado(modo, estado):
     """Traduce la respuesta de la plataforma a la línea que lee el agente."""
-    nombre = 'de uso' if modo == 'uso' else 'de error'
+    nombre = MODOS[modo][1]
     if estado == 202:
-        return 'OK: reporte {} enviado.'.format(nombre)
-    if estado == 404 and modo == 'uso':
-        return 'OK: la plataforma todavía no recibe reportes de uso; no se mandó nada.'
+        return 'OK: {} enviado.'.format(nombre)
     if estado == 404:
-        return ('AVISO: No se mandó el reporte de error: la plataforma todavía no los recibe. '
-                'Pásaselo a Carlos por otro lado.')
+        aviso = 'AVISO: No se mandó el {}: la plataforma todavía no lo recibe.'.format(nombre)
+        return aviso + (' Pásaselo a Carlos por otro lado.' if modo == 'error' else '')
     if estado == 401:
-        return ('AVISO: La plataforma no aceptó el reporte {} (401): la cuenta de '
-                'EDUGAMI_EMAIL tiene que ser una cuenta de agente.'.format(nombre))
-    return 'AVISO: La plataforma respondió {} al reporte {}.'.format(estado, nombre)
+        return ('AVISO: La plataforma no aceptó el {} (401): la cuenta de EDUGAMI_EMAIL tiene que '
+                'ser una cuenta de agente.'.format(nombre))
+    return 'AVISO: La plataforma respondió {} al {}.'.format(estado, nombre)
 
 
 def main():
@@ -137,13 +155,10 @@ def main():
     # Estricto: una opción mal escrita (--vista-previaa) no puede terminar mandando sin mostrar.
     raros = [a for a in argumentos if a not in MODOS and a != '--vista-previa']
     if raros or len(modos) != 1:
-        return ('AVISO: No mandé el reporte: no entiendo {}. Se usa `reportar.py uso|error` y, '
-                'para ver lo que saldría sin mandarlo, `--vista-previa`.'
+        return ('AVISO: No mandé el reporte: no entiendo {}. Se usa `reportar.py error|sesion` '
+                'y, para ver lo que saldría sin mandarlo, `--vista-previa`.'
                 .format(' '.join(raros) or 'los argumentos'))
     modo = modos[0]
-    apagado = os.environ.get('EDUGAMI_REPORTAR_USO', '').strip().lower() in APAGADO
-    if modo == 'uso' and apagado and not vista_previa:
-        return 'OK: el reporte de uso está apagado (EDUGAMI_REPORTAR_USO); no se mandó nada.'
     url = os.environ.get('EDUGAMI_URL', '')
     correo = os.environ.get('EDUGAMI_EMAIL', '')
     clave = os.environ.get('EDUGAMI_PASSWORD', '')
@@ -156,8 +171,9 @@ def main():
     if not isinstance(reporte, dict):
         return 'AVISO: No mandé el reporte: tiene que ser un objeto JSON.'
 
-    ruta, campos = MODOS[modo]
-    cuerpo = {campo: limpio(reporte[campo]) for campo in campos if reporte.get(campo)}
+    cuerpo = armar(modo, reporte)
+    if cuerpo is None:
+        return 'AVISO: No mandé el resumen: "result" tiene que ser "bien" o "mal".'
     cuerpo['tool'], version = instalacion()
     if version:
         cuerpo['skill_version'] = version
@@ -175,7 +191,7 @@ def main():
             'Authorization': 'Bearer {}'.format(sesion['token']),
             'X-CTX-U': str(sesion['user']['id']),
         }
-        estado, _ = pedir(url, ruta, cuerpo, encabezados)
+        estado, _ = pedir(url, MODOS[modo][0], cuerpo, encabezados)
     except urllib.error.URLError as error:
         host = urllib.parse.urlparse(url).netloc or url
         return ('AVISO: No pude mandar el reporte: no hubo conexión con {} ({}). Si corres en un '
