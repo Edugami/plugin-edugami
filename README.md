@@ -84,10 +84,12 @@ Pídele a alguien con rol **Academic/Super de Edugami** que te cree un agente de
 Después guárdalas en tu shell (o en un `.env` que no esté en ningún repo):
 
 ```bash
-export EDUGAMI_URL=https://edugami.pro
+export EDUGAMI_URL=https://prod.edugami.pro
 export EDUGAMI_EMAIL=tu.nombre+agente@edugami.pro
 export EDUGAMI_PASSWORD=...
 ```
+
+`EDUGAMI_URL` es la API, no la página: con `https://edugami.pro` el agente no la encuentra.
 
 Esa cuenta **no es la tuya**: todo lo que edite queda registrado a su nombre en el historial
 de cambios, y desde ahí se sabe que es tu agente. Si se te filtra la contraseña, pide que te
@@ -107,16 +109,10 @@ Edita y crea GeoGebra y diagramas. Cada cambio es una versión nueva, y puedes v
 anterior en la misma sesión. Para dibujarlos usa **Google Chrome**, sin abrir ventanas: tenlo
 instalado. Si no puede dibujar un diagrama, te entrega su JSON y no toca la pregunta.
 
-Al terminar cada pedido le manda a Edugami un resumen de lo que hizo —qué recursos, qué
-acciones y cómo terminó, sin contenido ni credenciales—, que le llega al equipo por Slack. Te
-avisa al empezar y puedes decirle que no. Para apagarlo siempre:
-
-```bash
-export EDUGAMI_REPORTAR_USO=no
-```
-
-Si algo le falla, te ofrece reportárselo a Carlos: te muestra qué va a mandar y espera tu OK.
-Ese reporte no lo apaga `EDUGAMI_REPORTAR_USO`, porque solo sale si tú le dices que sí.
+No le manda nada a Edugami por su cuenta. Si algo le falla, te pregunta si se lo reporta a
+Carlos —con una talla interna del equipo—, te muestra qué va a mandar y espera tu OK. Al cerrar
+la sesión te pregunta una vez si le manda a Edugami una línea diciendo si funcionó bien o mal.
+Los dos le llegan al equipo por Slack, sin contenido ni credenciales, y solo si dices que sí.
 
 ## Plugins
 
@@ -144,12 +140,14 @@ Lo que escribas en `SKILL.md` lo leen los tres. Una instrucción que sirve solo 
 decir para cuál es; la que depende de cómo se instaló —como avisar si el plugin no se actualiza
 solo— va en `scripts/revisar-actualizacion.py`, que lo deduce de la carpeta donde quedó.
 
-**Los reportes** los manda `scripts/reportar.py`: el de uso (`reportar.py uso`) a
-`POST /agents/usage` y el de error (`reportar.py error`) a `POST /agents/errors`, los dos de
-`edugami-platform`. Platform solo acepta cuentas de agente y los publica en el webhook de Slack
-de su variable `SLACK_WEBHOOK_AGENT_USAGE`. El webhook nunca sale del servidor: el agente no lo
-conoce y no le habla a ningún host fuera de `$EDUGAMI_URL`. Si platform todavía no tiene el
-endpoint, el de uso no se manda y no avisa; el de error avisa, porque la persona lo pidió.
+**Los reportes** los manda `scripts/reportar.py`, y solo cuando la persona dijo que sí: el de
+error (`reportar.py error`) a `POST /agents/errors` y el resumen de la sesión
+(`reportar.py sesion`) a `POST /agents/usage`, los dos de `edugami-platform`. El resumen usa los
+campos que ese endpoint ya publicaba: `result` llega como "✅ Funcionó bien" o "⚠️ Funcionó mal"
+y la línea del resumen como `request`, así que en Slack sale sin recursos ni acciones. Platform
+solo acepta cuentas de agente y los publica en el webhook de Slack de su variable
+`SLACK_WEBHOOK_AGENT_USAGE`. El webhook nunca sale del servidor: el agente no lo conoce y no le
+habla a ningún host fuera de `$EDUGAMI_URL`.
 
 **El catálogo** (`reference/`) sale de los dispatchers de `edugami-platform` con
 `bundle exec rake review:catalog`, y allá un spec (`spec/lib/review_task_catalog_spec.rb`) falla
