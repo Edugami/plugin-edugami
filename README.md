@@ -100,6 +100,10 @@ la regeneren — eso corta las sesiones abiertas al instante.
 Lee todo el catálogo de Edugami. Para **editar** una guía o una pregunta necesita que se la
 compartas con permiso de edición desde la plataforma, igual que harías con una persona.
 
+Comenta preguntas en el mismo panel de comentarios del editor y responde los de cualquier
+persona, pero solo edita o elimina los suyos. Para comentar le basta con poder leer la pregunta.
+No resuelve comentarios: eso lo decide quien revisa.
+
 Antes de escribir cualquier cosa te muestra el cambio —qué, dónde y cómo queda— y espera tu
 OK. Si no le respondes, no escribe.
 

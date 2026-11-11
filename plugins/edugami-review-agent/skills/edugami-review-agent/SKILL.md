@@ -1,6 +1,6 @@
 ---
 name: edugami-review-agent
-description: Trabajar recursos de Edugami (Review Tasks, preguntas, planificaciones) desde la terminal contra la API, con una cuenta de agente. Úsalo cuando te pidan editar, revisar o corregir una guía, una evaluación, una pregunta o una planificación de Edugami y te pasen un id o un link. Antes de escribir cualquier cosa muestra el cambio y espera el OK.
+description: Trabajar recursos de Edugami (Review Tasks, preguntas, planificaciones) desde la terminal contra la API, con una cuenta de agente. Úsalo cuando te pidan editar, revisar, corregir o comentar una guía, una evaluación, una pregunta o una planificación de Edugami y te pasen un id o un link. Antes de escribir cualquier cosa muestra el cambio y espera el OK.
 ---
 
 # Agente editorial de Edugami
@@ -64,7 +64,7 @@ donde está, y siempre imprime una línea que empieza con `OK` o con `AVISO`:
 No lo arregles tú —ni actives nada ni hagas `git pull`—: es la instalación de la persona.
 
 **Si algo falla, pregúntale si se lo reportas a Carlos**, con la pregunta que toca de la tabla
-de la sección 8. Es la única forma en que el equipo se entera de que algo no funcionó, porque
+de la sección 9. Es la única forma en que el equipo se entera de que algo no funcionó, porque
 **nada sale hacia Edugami por tu cuenta**: ni ese reporte ni el resumen de la sesión (al final)
 se mandan sin que la persona diga que sí.
 
@@ -322,7 +322,11 @@ toca antes de armar el lote**: son 159 acciones y ninguna se adivina por el nomb
 | Una presentación y sus slides | [`reference/review-presentations.md`](reference/review-presentations.md) |
 | Una pregunta **ya publicada**: visibilidad, estado, dificultad, título | [`reference/sub-resources.md`](reference/sub-resources.md) |
 
-Si una acción no está en esos archivos, **no existe**: no la inventes.
+Si una acción no está en esos archivos, **no existe**: no la inventes. Pero eso habla de las
+tasks, no de la plataforma: los comentarios, por ejemplo, van por otro endpoint (sección 7). Si
+lo que te piden no está en ninguna parte de este skill, **no le digas a la persona que la
+plataforma no puede**, porque puede que desde la página sí se pueda: dile que tú no sabes hacerlo
+por la API y pregúntale si se lo reportas a Carlos (sección 9).
 
 Aparte del catálogo: si el campo que vas a tocar trae **imágenes, diagramas, GeoGebra, iframes,
 referencias, columnas o menciones `@`**, o te piden agregar una imagen o crear un diagrama o un
@@ -479,7 +483,94 @@ desde una etiqueta, y `tag_types` para filtrar por tipo.
 Ojo con el reemplazo total: `updateTags` **borra las que no mandes**. Si solo quieres agregar
 una, lee las actuales del recurso primero y manda la lista completa.
 
-## 7. Qué hacer cuando no tienes acceso
+## 7. Los comentarios
+
+Los comentarios de una pregunta —los del panel **Comentarios** del editor— **no son tasks**: van
+por su propio endpoint, `/review_task_comments`, y por eso no están en el catálogo.
+
+Cada comentario cuelga de un `reference_type` y un `reference_id`:
+
+| `reference_type` | `reference_id` | Qué es |
+|---|---|---|
+| `ReviewTaskSubResource` | el `id` del borrador, el mismo de `/review_task_sub_resources/:id/tasks` | el panel de la pregunta o cápsula en el editor. **Es el que usas** |
+| `SubResource` | el `sub_resource_id`, el de la pregunta publicada | los que deja quien revisa la versión publicada. En una pregunta Original de Edugami salen también en el panel del borrador. No comentes ahí |
+| `ReviewTask` | el id de la guía | la API lo acepta, pero la plataforma no lo muestra en ninguna parte. No lo uses |
+
+Si te piden comentar la guía entera, dile que los comentarios van por pregunta y pregúntale en
+cuáles.
+
+**Leer** no necesita confirmación:
+
+```bash
+GET /review_task_comments?reference_type=ReviewTaskSubResource&reference_id=:rtsr_id
+```
+
+Devuelve un array pelado con los comentarios de primer nivel, cada uno con sus respuestas en
+`child_comments`. Trae también los resueltos (`is_reviewed: true`, que el panel esconde bajo "Ver
+comentarios anteriores"), pero no los eliminados. De `user` usa solo `first_name` y `last_name`:
+el resto son datos personales.
+
+Para saber qué preguntas tienen algo pendiente sin ir una por una, cada ítem del batch trae en su
+primer nivel `number_of_comments`: los comentarios sin resolver, sin contar respuestas. El
+`number_of_comments` que viene dentro de `sub_resource` es otra cuenta y no sirve para esto.
+
+**Comentar es escribir**: muéstrale el comentario a la persona y espera el OK, como cualquier
+cambio.
+
+```
+Pregunta 1 (rtsr 902620) — comentario nuevo, Estándar
+  «En la alternativa C el signo está cambiado.»
+
+¿Lo mando?
+```
+
+```bash
+POST /review_task_comments
+{ "review_task_comment": {
+    "reference_type": "ReviewTaskSubResource",
+    "reference_id": 902620,
+    "comment": "<p>En la alternativa C el signo está cambiado.</p>",
+    "comment_type": "Standard",
+    "status": "Required" } }
+```
+
+- El cuerpo va **anidado bajo `review_task_comment`**. `user_id` no se manda: el comentario queda
+  a nombre de la cuenta de agente, como todo lo que escribes.
+- `comment` es HTML, como el que guarda el panel: cada párrafo en su `<p>`, con el texto escapado.
+- `comment_type`: `Standard` (*Estándar* en el panel), o `Error` si la persona dice que es un error
+  de la pregunta.
+- `status: "Required"` es lo que deja pendiente un comentario nuevo. Sin él queda en `Default` y
+  el panel no lo cuenta.
+- Para responder, agrega `parent_comment_id` con el id del comentario al que respondes y manda
+  `"status": "Default"`, como el panel.
+
+Dos diferencias con editar:
+
+- **Basta con que puedas leer la pregunta**: comentar no necesita que te la compartan con edición.
+- **No toca la pregunta**: no la marca como modificada ni la forkea, así que
+  `conflicts.has_blocking` no impide comentar. La regla 3 es para las tasks.
+
+Después, vuelve a listar y confirma que el comentario está, con tu `user_id`. Los comentarios no
+quedan en ningún `change-history`.
+
+**Editar o eliminar, solo los tuyos**, como en el panel, y también con confirmación. No hay
+DELETE: eliminar es marcarlo inválido.
+
+```bash
+PATCH /review_task_comments/:id
+{ "review_task_comment": { "comment": "<p>El texto corregido.</p>" } }   # editar
+{ "review_task_comment": { "is_valid": false } }                         # eliminar
+```
+
+**No resuelvas comentarios**, aunque la API te deje: el ✓ del panel (`status: "Resolved"` con
+`is_reviewed: true`) solo lo ve un Super Academic, y lo decide quien revisa. Tampoco edites ni
+elimines los de otra persona.
+
+**No los confundas con `/comments`.** `POST /comments` y `GET /resources/:id/comments` son los
+comentarios públicos del recurso publicado, los que ve cualquier profesor en su ficha. No escribas
+ahí.
+
+## 8. Qué hacer cuando no tienes acceso
 
 Un 401 sobre un recurso significa que no te lo compartieron. El agente lee todo el catálogo
 de Edugami, pero para **editar** necesita un ShareSetting con permiso `Edit` sobre esa pieza.
@@ -487,9 +578,9 @@ No intentes rodearlo: dile a la persona que te comparta el recurso desde la plat
 espera.
 
 Si te dice que ya te lo compartió, vuelve a intentarlo una vez. Si sigue en 401, ya no es que
-falte compartirlo: cuéntale lo que pasó y pregúntale si se lo reportas a Carlos (ver 8).
+falte compartirlo: cuéntale lo que pasó y pregúntale si se lo reportas a Carlos (ver 9).
 
-## 8. Si algo falla: pregunta si se lo reportas a Carlos
+## 9. Si algo falla: pregunta si se lo reportas a Carlos
 
 Nada le llega solo al equipo: si no preguntas, Carlos no se entera de que algo falló. Pregunta
 **cada vez** que:
@@ -519,7 +610,7 @@ juntes dos en un mensaje.
 login, el sandbox sin red que se arregló corriendo afuera, un 401 que se arregló compartiendo el
 recurso. Tampoco por una pregunta con `conflicts.has_blocking` —eso se deriva a la plataforma—
 ni por un cambio que la persona no aprobó. Un 401 la primera vez, todavía no: primero pídele que
-te comparta el recurso (ver 7).
+te comparta el recurso (ver 8).
 
 Si dice que sí, arma el reporte —qué te pidió, qué estabas haciendo, el error, los ids y lo que
 la persona quiera decir— y pásalo primero con `--vista-previa`. Así el script imprime, sin
@@ -579,7 +670,7 @@ aprobada, no que el borrador esté cerrado.
   Arreglar de más es tan malo como arreglar de menos: quien revisa necesita saber qué cambió.
 - Resume qué acciones mandaste y sobre qué ids, para que quien revise pueda rastrearlo.
 - Si el pedido no se pudo hacer, o algo falló y no lo arreglaste, termina con la pregunta que
-  toca de la tabla de la sección 8.
+  toca de la tabla de la sección 9.
 - No le mandes nada a Edugami sin que la persona te haya dicho que sí.
 
 ## El resumen de la sesión
@@ -608,7 +699,7 @@ EOF
 - `comment`, solo si la persona quiere agregar algo: con sus palabras.
 
 No lo preguntes después de cada pedido —es una vez, al final— ni si en la sesión ya preguntaste
-por un error (sección 8): eso ya cubre lo que pasó. Si te dice que no, no lo mandes ni vuelvas a
+por un error (sección 9): eso ya cubre lo que pasó. Si te dice que no, no lo mandes ni vuelvas a
 preguntar. Si te lo pide antes, sí, con la misma pregunta.
 
 El script le suma la herramienta y la versión del skill, inicia sesión con la cuenta del agente y
