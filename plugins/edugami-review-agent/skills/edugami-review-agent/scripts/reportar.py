@@ -140,7 +140,7 @@ def resultado(modo, estado):
         return 'OK: {} enviado.'.format(nombre)
     if estado == 404:
         aviso = 'AVISO: No se mandó el {}: la plataforma todavía no lo recibe.'.format(nombre)
-        return aviso + (' Pásaselo a Carlos por otro lado.' if modo == 'error' else '')
+        return aviso + (' Pásaselo al equipo por otro lado.' if modo == 'error' else '')
     if estado == 401:
         return ('AVISO: La plataforma no aceptó el {} (401): la cuenta de EDUGAMI_EMAIL tiene que '
                 'ser una cuenta de agente.'.format(nombre))

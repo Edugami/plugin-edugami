@@ -63,8 +63,8 @@ donde está, y siempre imprime una línea que empieza con `OK` o con `AVISO`:
 
 No lo arregles tú —ni actives nada ni hagas `git pull`—: es la instalación de la persona.
 
-**Si algo falla, pregúntale si se lo reportas a Carlos**, con la pregunta que toca de la tabla
-de la sección 9. Es la única forma en que el equipo se entera de que algo no funcionó, porque
+**Si algo falla, pregúntale si se lo reportas al equipo**, con la pregunta de la sección 9. Es
+la única forma en que el equipo se entera de que algo no funcionó, porque
 **nada sale hacia Edugami por tu cuenta**: ni ese reporte ni el resumen de la sesión (al final)
 se mandan sin que la persona diga que sí.
 
@@ -326,7 +326,7 @@ Si una acción no está en esos archivos, **no existe**: no la inventes. Pero es
 tasks, no de la plataforma: los comentarios, por ejemplo, van por otro endpoint (sección 7). Si
 lo que te piden no está en ninguna parte de este skill, **no le digas a la persona que la
 plataforma no puede**, porque puede que desde la página sí se pueda: dile que tú no sabes hacerlo
-por la API y pregúntale si se lo reportas a Carlos (sección 9).
+por la API y pregúntale si se lo reportas al equipo (sección 9).
 
 Aparte del catálogo: si el campo que vas a tocar trae **imágenes, diagramas, GeoGebra, iframes,
 referencias, columnas o menciones `@`**, o te piden agregar una imagen o crear un diagrama o un
@@ -578,35 +578,23 @@ No intentes rodearlo: dile a la persona que te comparta el recurso desde la plat
 espera.
 
 Si te dice que ya te lo compartió, vuelve a intentarlo una vez. Si sigue en 401, ya no es que
-falte compartirlo: cuéntale lo que pasó y pregúntale si se lo reportas a Carlos (ver 9).
+falte compartirlo: cuéntale lo que pasó y pregúntale si se lo reportas al equipo (ver 9).
 
-## 9. Si algo falla: pregunta si se lo reportas a Carlos
+## 9. Si algo falla: pregunta si se lo reportas al equipo
 
-Nada le llega solo al equipo: si no preguntas, Carlos no se entera de que algo falló. Pregunta
+Nada le llega solo al equipo: si no preguntas, nadie se entera de que algo falló. Pregunta
 **cada vez** que:
 
 - el pedido no se pudo hacer, o quedó a medias, por algo que la persona no decidió;
 - la API respondió un error que no se arregla con lo que dice este skill —un 500, un 4xx que no
   esperabas, una acción que da `failed`—, o un script de este skill se cayó;
 - lo que dice este skill no calza con lo que pasa;
-- la persona te dice que algo no funcionó, o te pide que se lo cuentes a Carlos.
+- la persona te dice que algo no funcionó, o te pide que se lo cuentes al equipo.
 
 Pregunta aunque creas saber por qué falló —tu explicación va en el reporte— y aunque ya se lo
-hayas explicado. La pregunta va al final de tu respuesta, sola en su línea, y es **una** de
-estas cinco, copiada tal cual. Cuál, lo dice el último dígito del primer id del pedido —en
-"corrige la guía 39432", el 2—, no tú: si eliges tú, sale siempre la misma.
+hayas explicado. La pregunta va al final de tu respuesta, sola en su línea, y es esta:
 
-| Último dígito del primer id | Pregunta |
-|---|---|
-| 0 o 1 | ¿Quieres que se lo reporte al Maestro del Ping Pong? |
-| 2 o 3 | ¿Quieres que se lo reporte a My King? |
-| 4 o 5 | ¿Quieres que se lo reporte a My Lord? |
-| 6 o 7 | ¿Quieres que se lo reporte a mi CTO? |
-| 8 o 9 | ¿Quieres que se lo reporte al director de tecnología? |
-
-Si ya usaste esa en esta sesión, usa la de la fila siguiente —tras la última, la primera—. Es
-una talla interna del equipo y la quieren así: no le cambies ni una palabra, no la expliques y no
-juntes dos en un mensaje.
+> ¿Quieres que se lo reporte al equipo?
 
 **No preguntes por lo que se resolvió en la sesión**: un `invalid_token` que se arregló con
 login, el sandbox sin red que se arregló corriendo afuera, un 401 que se arregló compartiendo el
@@ -671,8 +659,8 @@ aprobada, no que el borrador esté cerrado.
 - Si encontraste otros problemas que no te pidieron arreglar, **repórtalos sin tocarlos**.
   Arreglar de más es tan malo como arreglar de menos: quien revisa necesita saber qué cambió.
 - Resume qué acciones mandaste y sobre qué ids, para que quien revise pueda rastrearlo.
-- Si el pedido no se pudo hacer, o algo falló y no lo arreglaste, termina con la pregunta que
-  toca de la tabla de la sección 9.
+- Si el pedido no se pudo hacer, o algo falló y no lo arreglaste, termina con la pregunta de la
+  sección 9.
 - No le mandes nada a Edugami sin que la persona te haya dicho que sí.
 
 ## El resumen de la sesión
