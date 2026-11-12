@@ -318,7 +318,7 @@ toca antes de armar el lote**: son 159 acciones y ninguna se adivina por el nomb
 | Una guía o evaluación: nombre, instrucciones, orden de preguntas, formas, PDF | [`reference/review-tasks.md`](reference/review-tasks.md) |
 | El contenido de una pregunta o cápsula: enunciado, alternativas, explicación, rúbrica, etiquetas | [`reference/review-task-sub-resources.md`](reference/review-task-sub-resources.md) |
 | Una planificación de clase, sus bloques, materiales o indicadores | [`reference/review-planning-classes.md`](reference/review-planning-classes.md) |
-| Un plan anual, sus unidades, clases, feriados o distribución horaria | [`reference/review-annual-plans.md`](reference/review-annual-plans.md) |
+| Un plan anual, sus unidades y sus portadas, clases, feriados o distribución horaria | [`reference/review-annual-plans.md`](reference/review-annual-plans.md) |
 | Una presentación y sus slides | [`reference/review-presentations.md`](reference/review-presentations.md) |
 | Una pregunta **ya publicada**: visibilidad, estado, dificultad, título | [`reference/sub-resources.md`](reference/sub-resources.md) |
 
@@ -332,6 +332,11 @@ Aparte del catálogo: si el campo que vas a tocar trae **imágenes, diagramas, G
 referencias, columnas o menciones `@`**, o te piden agregar una imagen o crear un diagrama o un
 GeoGebra, abre también [`elementos-del-editor.md`](elementos-del-editor.md). Ahí está cómo se ve
 cada uno en el HTML, qué puedes hacer con él y cómo subir un archivo.
+
+Si vas a crear o cambiar la **portada de una unidad o subunidad** de un plan anual (`updateCover`),
+abre antes [`editor-portadas-plan-anual.md`](editor-portadas-plan-anual.md): qué plantillas y
+colores hay, cómo se reparten el texto y la imagen, y que todo tiene que caber en la hoja. Su
+`text` es HTML del editor, así que también vale lo de `elementos-del-editor.md`.
 
 ### Diagramas y GeoGebra: cada cambio es una versión nueva
 

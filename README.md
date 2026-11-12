@@ -133,7 +133,7 @@ El skill tiene cuatro tipos de archivo, y solo dos se editan acá:
 | `SKILL.md` | se escribe en este repo |
 | `scripts/` | se escribe en este repo |
 | `reference/*.md` | lo genera `edugami-platform` y llega solo |
-| `elementos-del-editor.md` | lo escribe `edugami-frontend` y llega solo |
+| `elementos-del-editor.md` y `editor-*.md` | lo escribe `edugami-frontend` y llega solo |
 
 **Un solo plugin para los tres agentes.** Codex lee tal cual `.claude-plugin/marketplace.json` y
 `.claude-plugin/plugin.json`, y OpenCode lee la carpeta del skill: no hay manifiestos por agente
@@ -158,9 +158,10 @@ habla a ningún host fuera de `$EDUGAMI_URL`.
 si alguien agrega una acción y no la documenta. Cuando cambia en `development`, el workflow
 `sync-review-catalog.yaml` de ese repo lo copia acá con un commit directo a `main`.
 
-**`elementos-del-editor.md`** describe el HTML que guarda el editor. Vive en `edugami-frontend`
-(`.claude/context/review-agent/`), junto al código que lo define, y el workflow
-`sync-review-agent-docs.yml` de ese repo lo copia acá igual.
+**Lo del editor** describe lo que guarda el editor: `elementos-del-editor.md` es el resumen, y
+cada editor tiene su entrada (`editor-portadas-plan-anual.md`, por ejemplo). Vive en `knowledge/`
+de `edugami-frontend`, junto al código que lo define, y el workflow `sync-review-agent-docs.yml`
+de ese repo copia acá cada `knowledge/*.md` igual.
 
 No edites acá ninguno de los dos: el próximo sync pisa el cambio. Cada workflow usa el secret
 `CLAUDE_EDITORIAL_TOKEN` de su repo, un token con escritura sobre este (el nombre viene de
