@@ -113,9 +113,9 @@ Edita y crea GeoGebra y diagramas. Cada cambio es una versión nueva, y puedes v
 anterior en la misma sesión. Para dibujarlos usa **Google Chrome**, sin abrir ventanas: tenlo
 instalado. Si no puede dibujar un diagrama, te entrega su JSON y no toca la pregunta.
 
-No le manda nada a Edugami por su cuenta. Si algo le falla, te pregunta si se lo reporta a
-Carlos —con una talla interna del equipo—, te muestra qué va a mandar y espera tu OK. Al cerrar
-la sesión te pregunta una vez si le manda a Edugami una línea diciendo si funcionó bien o mal.
+No le manda nada a Edugami por su cuenta. Si algo le falla, te pregunta si se lo reporta al
+equipo, te muestra qué va a mandar y espera tu OK. Al cerrar la sesión te pregunta una vez si le
+manda a Edugami una línea diciendo si funcionó bien o mal.
 Los dos le llegan al equipo por Slack, sin contenido ni credenciales, y solo si dices que sí.
 
 ## Plugins
