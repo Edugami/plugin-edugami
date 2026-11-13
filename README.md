@@ -136,7 +136,7 @@ El skill tiene dos tipos de archivo, y los dos se escriben en este repo:
 **Lo que el agente sabe de la plataforma no viaja en el plugin.** El catálogo de acciones, la
 forma de cada elemento del editor y el resto los lee de la base de conocimiento de
 `edugami-platform` (`GET /knowledge`, sección 2 de `SKILL.md`), que cada repo publica en su
-deploy. Así lee lo que corre producción, y solo lo que su rol le deja: lo de los agentes.
+deploy a producción. Así lee lo que corre ahí, y solo lo que su rol le deja: lo de los agentes.
 
 **Un solo plugin para los tres agentes.** Codex lee tal cual `.claude-plugin/marketplace.json` y
 `.claude-plugin/plugin.json`, y OpenCode lee la carpeta del skill: no hay manifiestos por agente
@@ -160,7 +160,7 @@ habla a ningún host fuera de `$EDUGAMI_URL`.
 (`bundle exec rake review:catalog`, en su `knowledge/`), y allá un spec falla si alguien agrega una
 acción y no la documenta. Lo del editor lo escribe `edugami-frontend` en su `knowledge/`, junto al
 código que lo define: un resumen y una entrada por editor. Cambiarlo es un PR en ese repo; llega a
-los agentes con su deploy, sin tocar este.
+los agentes con su deploy a producción, sin tocar este.
 
 **El plugin no lleva `version`, a propósito.** Sin ella, Claude Code toma el commit como versión
 y Codex reinstala el plugin cada vez que cambia el commit de `main`: todo lo que llega ahí es una
