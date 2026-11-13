@@ -126,14 +126,19 @@ Los dos le llegan al equipo por Slack, sin contenido ni credenciales, y solo si 
 
 ## Mantenimiento
 
-El skill tiene cuatro tipos de archivo, y solo dos se editan acá:
+El skill tiene dos tipos de archivo, y los dos se escriben en este repo:
 
-| Archivo | De dónde sale |
+| Archivo | Qué es |
 |---|---|
-| `SKILL.md` | se escribe en este repo |
-| `scripts/` | se escribe en este repo |
-| `reference/*.md` | lo genera `edugami-platform` y llega solo |
-| `elementos-del-editor.md` | lo escribe `edugami-frontend` y llega solo |
+| `SKILL.md` | cómo trabaja el agente: login, mostrar el cambio y esperar el OK, reglas, reportes |
+| `scripts/` | lo que corre el agente: reportar y revisar si el plugin se actualiza |
+
+**Lo que el agente sabe de la plataforma no viaja en el plugin.** El catálogo de acciones, la
+forma de cada elemento del editor y el resto los lee de la base de conocimiento de
+`edugami-platform` (`GET /knowledge`, sección 2 de `SKILL.md`), que cada repo publica en su
+deploy a producción. Así lee lo que corre ahí, y solo lo que su rol le deja: lo de los agentes.
+La idea completa (el problema, cómo funciona en cada repo, las decisiones y lo que falta) está en
+[`docs/base-de-conocimiento.md`](docs/base-de-conocimiento.md).
 
 **Un solo plugin para los tres agentes.** Codex lee tal cual `.claude-plugin/marketplace.json` y
 `.claude-plugin/plugin.json`, y OpenCode lee la carpeta del skill: no hay manifiestos por agente
@@ -153,20 +158,13 @@ solo acepta cuentas de agente y los publica en el webhook de Slack de su variabl
 `SLACK_WEBHOOK_AGENT_USAGE`. El webhook nunca sale del servidor: el agente no lo conoce y no le
 habla a ningún host fuera de `$EDUGAMI_URL`.
 
-**El catálogo** (`reference/`) sale de los dispatchers de `edugami-platform` con
-`bundle exec rake review:catalog`, y allá un spec (`spec/lib/review_task_catalog_spec.rb`) falla
-si alguien agrega una acción y no la documenta. Cuando cambia en `development`, el workflow
-`sync-review-catalog.yaml` de ese repo lo copia acá con un commit directo a `main`.
-
-**`elementos-del-editor.md`** describe el HTML que guarda el editor. Vive en `edugami-frontend`
-(`.claude/context/review-agent/`), junto al código que lo define, y el workflow
-`sync-review-agent-docs.yml` de ese repo lo copia acá igual.
-
-No edites acá ninguno de los dos: el próximo sync pisa el cambio. Cada workflow usa el secret
-`CLAUDE_EDITORIAL_TOKEN` de su repo, un token con escritura sobre este (el nombre viene de
-cuando el repo se llamaba `claude-editorial`).
+**Dónde se escribe ese conocimiento.** El catálogo de acciones lo genera `edugami-platform`
+(`bundle exec rake review:catalog`, en su `knowledge/`), y allá un spec falla si alguien agrega una
+acción y no la documenta. Lo del editor lo escribe `edugami-frontend` en su `knowledge/`, junto al
+código que lo define: un resumen y una entrada por editor. Cambiarlo es un PR en ese repo; llega a
+los agentes con su deploy a producción, sin tocar este.
 
 **El plugin no lleva `version`, a propósito.** Sin ella, Claude Code toma el commit como versión
-y Codex reinstala el plugin cada vez que cambia el commit de `main`: todo lo que llega ahí —a mano
-o por un sync— es una actualización. Con una `version` fija, Claude Code no le entrega nada a
+y Codex reinstala el plugin cada vez que cambia el commit de `main`: todo lo que llega ahí es una
+actualización. Con una `version` fija, Claude Code no le entrega nada a
 quien ya instaló el plugin hasta que alguien la suba.
