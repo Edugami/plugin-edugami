@@ -1,6 +1,6 @@
 ---
 name: edugami-review-agent
-description: Trabajar recursos de Edugami (Review Tasks, preguntas, planificaciones) desde la terminal contra la API, con una cuenta de agente. Úsalo cuando te pidan editar, revisar, corregir o comentar una guía, una evaluación, una pregunta o una planificación de Edugami y te pasen un id o un link. Antes de escribir cualquier cosa muestra el cambio y espera el OK.
+description: Trabajar recursos de Edugami (Review Tasks, preguntas, planificaciones) desde la terminal contra la API, con una cuenta de agente. Úsalo cuando te pidan editar, revisar, corregir o comentar una guía, una evaluación, una pregunta, una planificación o un plan anual de Edugami y te pasen un id o un link, cuando te pasen el JSON que exporta el editor de Edugami o cuando te pidan ese JSON. Antes de escribir cualquier cosa muestra el cambio y espera el OK.
 ---
 
 # Agente editorial de Edugami
@@ -21,9 +21,11 @@ EDUGAMI_PASSWORD  # la contraseña que le entregaron al crear el agente
 
 `EDUGAMI_URL` es la API, no la página: `https://edugami.pro` es el frontend y ahí la API no
 responde. Si la persona la tiene así, pídele que la cambie a `https://prod.edugami.pro`. El
-frontend solo te sirve para dibujar un diagrama, y va en el `url=` de `diagrama_png` (ver la
-entrada `editor/diagramas` de la base de conocimiento, sección 2): `https://edugami.pro` con la API
-de producción y `https://edugami-dev.web.app` con la de desarrollo.
+frontend te sirve para las páginas de las entradas `editor/…` de la base de conocimiento (sección
+2): ver una pregunta como el editor, dibujar un diagrama, sacar un JSON. Sus funciones lo eligen
+solas según tu `EDUGAMI_URL`: `https://edugami.pro` con la API de producción y
+`https://edugami-dev.web.app` con la de desarrollo. Si trabajas contra otra API, como una en
+localhost, pon su frontend en `EDUGAMI_FRONTEND`.
 
 La cuenta de agente **no es la cuenta de la persona**: lo que edites queda a nombre del
 agente, y desde ahí se sabe de quién es ese agente. No uses nunca las credenciales personales
@@ -372,6 +374,17 @@ Si vas a crear o cambiar la **portada de una unidad o subunidad** de un plan anu
 pide antes `editor/portadas-del-plan-anual`: qué plantillas y colores hay, cómo se reparten el
 texto y la imagen, y que todo tiene que caber en la hoja.
 
+### El JSON del editor son tasks
+
+El editor tiene botones Exportar e Importar que bajan y suben un JSON: el de una pregunta, una
+guía o evaluación, una planificación de clase o un plan anual. Importar no tiene endpoint propio:
+convierte el archivo en las mismas acciones del catálogo que usas tú. Si te pasan uno de esos
+JSON, o te piden el de algo, pide `editor/json`. Ahí está cómo sacarlo igual que el botón —con la
+página `/visualizer/json`, que corre el mismo código— y qué task escribe cada campo.
+
+Un JSON que te pasan se aplica como cambios, nunca como reemplazo (regla 13): sácale el JSON a lo
+que hay hoy, compáralos y manda solo las tasks de lo que cambia, con la confirmación de siempre.
+
 ### Diagramas y GeoGebra: cada cambio es una versión nueva
 
 Un diagrama o un GeoGebra no es una imagen cualquiera: detrás del PNG hay una fuente que el editor
@@ -482,6 +495,10 @@ editas normal.
    fuente y los dos tienen que mostrar lo mismo: nunca cambies uno sin el otro, nunca sobrescribas
    un archivo y nunca los reemplaces por una imagen plana. Si no puedes generar el PNG, no toques
    el contenido: entrega la fuente. Ver "Diagramas y GeoGebra: cada cambio es una versión nueva".
+13. **Un JSON nunca se aplica borrando y creando todo de nuevo**, aunque así lo haga el botón
+   Importar. Se manda solo lo que cambia, y lo que existe y el JSON no trae no se borra sin
+   preguntar. Borrar para volver a crear deja preguntas huérfanas, pasa los comentarios a nombre
+   de otro y no deja ver qué cambió. Ver "El JSON del editor son tasks".
 
 ## 5. El banco de preguntas
 

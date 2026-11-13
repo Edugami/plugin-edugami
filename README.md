@@ -109,6 +109,10 @@ OK. Si no le respondes, no escribe.
 
 No publica. Publicar lo decide un humano.
 
+Trabaja con el JSON de los botones Exportar e Importar del editor. Te saca el de una pregunta, un
+recurso, una planificación o un plan anual, igual al que baja el botón. Si le pasas uno, lo compara
+con lo que hay y aplica solo lo que cambia: nunca borra todo para crearlo de nuevo.
+
 Edita y crea GeoGebra y diagramas. Cada cambio es una versión nueva, y puedes volver a una
 anterior en la misma sesión. Para dibujarlos usa **Google Chrome**, sin abrir ventanas: tenlo
 instalado. Si no puede dibujar un diagrama, te entrega su JSON y no toca la pregunta.

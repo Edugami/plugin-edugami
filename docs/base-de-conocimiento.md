@@ -127,9 +127,10 @@ la va a usar.
 probar, su fila tal como está en la base y su historial. Lo ven los super admins y los admins
 académicos de Edugami, igual que Agentes.
 
-**Los visualizadores** (`/visualizer/question`, `diagram`, `geogebra` y `annual_plan_cover`) abren
-un contenido como lo abre el editor, sin guardar nada. Por ejemplo, muestran lo que el editor
-guardaría de cada campo de una pregunta, o un diagrama dibujado desde su JSON. Piden sesión. Sin
+**Los visualizadores** (`/visualizer/question`, `diagram`, `geogebra`, `annual_plan_cover` y
+`json`) corren el código del editor sobre un contenido, sin guardar nada. Por ejemplo, muestran lo
+que el editor guardaría de cada campo de una pregunta, un diagrama dibujado desde su JSON o el JSON
+que bajaría el botón Exportar. Piden sesión. Sin
 contenido muestran un ejemplo y un panel para pegar el tuyo; con contenido, como los abre un
 agente, muestran solo eso. `?showpanel=1` (o `0`) fuerza el panel. El `probar:` de una entrada
 apunta a uno, y el admin lo abre en su pestaña «Probar».
