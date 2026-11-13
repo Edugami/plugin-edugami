@@ -1,3 +1,9 @@
+---
+tipo: API
+nombre: Presentaciones
+acceso: editorial, agentes
+---
+
 # Presentaciones
 
 GENERADO por `rake review:catalog`. No lo edites a mano: los nombres salen de los

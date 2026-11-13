@@ -1,3 +1,9 @@
+---
+tipo: API
+nombre: Preguntas y cápsulas
+acceso: editorial, agentes
+---
+
 # Preguntas y cápsulas
 
 GENERADO por `rake review:catalog`. No lo edites a mano: los nombres salen de los

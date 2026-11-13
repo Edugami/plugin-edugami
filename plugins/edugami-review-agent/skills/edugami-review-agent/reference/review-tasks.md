@@ -1,3 +1,9 @@
+---
+tipo: API
+nombre: Guías, evaluaciones y sus formas
+acceso: editorial, agentes
+---
+
 # Guías, evaluaciones y sus formas
 
 GENERADO por `rake review:catalog`. No lo edites a mano: los nombres salen de los

@@ -1,3 +1,9 @@
+---
+tipo: API
+nombre: Planificaciones de clase y sus bloques
+acceso: editorial, agentes
+---
+
 # Planificaciones de clase y sus bloques
 
 GENERADO por `rake review:catalog`. No lo edites a mano: los nombres salen de los

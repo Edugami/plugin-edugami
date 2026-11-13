@@ -1,3 +1,9 @@
+---
+tipo: API
+nombre: Planes anuales
+acceso: editorial, agentes
+---
+
 # Planes anuales
 
 GENERADO por `rake review:catalog`. No lo edites a mano: los nombres salen de los

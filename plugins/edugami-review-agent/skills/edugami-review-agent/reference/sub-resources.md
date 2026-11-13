@@ -1,3 +1,9 @@
+---
+tipo: API
+nombre: Preguntas ya publicadas
+acceso: editorial, agentes
+---
+
 # Preguntas ya publicadas
 
 GENERADO por `rake review:catalog`. No lo edites a mano: los nombres salen de los
