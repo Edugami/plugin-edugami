@@ -137,6 +137,8 @@ El skill tiene dos tipos de archivo, y los dos se escriben en este repo:
 forma de cada elemento del editor y el resto los lee de la base de conocimiento de
 `edugami-platform` (`GET /knowledge`, sección 2 de `SKILL.md`), que cada repo publica en su
 deploy a producción. Así lee lo que corre ahí, y solo lo que su rol le deja: lo de los agentes.
+La idea completa (el problema, cómo funciona en cada repo, las decisiones y lo que falta) está en
+[`docs/base-de-conocimiento.md`](docs/base-de-conocimiento.md).
 
 **Un solo plugin para los tres agentes.** Codex lee tal cual `.claude-plugin/marketplace.json` y
 `.claude-plugin/plugin.json`, y OpenCode lee la carpeta del skill: no hay manifiestos por agente
