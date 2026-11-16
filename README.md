@@ -109,8 +109,8 @@ OK. Si no le respondes, no escribe.
 
 No publica. Publicar lo decide un humano.
 
-Sabe cómo se pone el aviso de una clase de un plan anual, pero no lo pone: eso es solo de un super
-admin, y su cuenta no lo es. Puede leerlo y proponerte el texto.
+Pone, cambia y quita el aviso de una clase de un plan anual si puede editar el plan: compártele
+el plan con permiso de edición.
 
 Edita y crea GeoGebra y diagramas. Cada cambio es una versión nueva, y puedes volver a una
 anterior en la misma sesión. Para dibujarlos usa **Google Chrome**, sin abrir ventanas: tenlo
