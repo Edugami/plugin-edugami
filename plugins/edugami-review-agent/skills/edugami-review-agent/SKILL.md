@@ -624,7 +624,7 @@ Si te dice que ya te lo compartió, vuelve a intentarlo una vez. Si sigue en 401
 falte compartirlo: cuéntale lo que pasó y pregúntale si se lo reportas al equipo (ver 9).
 
 El aviso de una clase de un plan anual sigue la misma regla: lo pones si puedes editar el plan.
-Si `can_lock_classes` viene en `false`, pídele que te comparta **el plan** en edición.
+Si `can_edit_messages` viene en `false`, pídele que te comparta **el plan** en edición.
 
 ## 9. Si algo falla: pregunta si se lo reportas al equipo
 
