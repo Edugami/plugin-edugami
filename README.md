@@ -109,6 +109,9 @@ OK. Si no le respondes, no escribe.
 
 No publica. Publicar lo decide un humano.
 
+Sabe cómo se pone el aviso de una clase de un plan anual, pero no lo pone: eso es solo de un super
+admin, y su cuenta no lo es. Puede leerlo y proponerte el texto.
+
 Edita y crea GeoGebra y diagramas. Cada cambio es una versión nueva, y puedes volver a una
 anterior en la misma sesión. Para dibujarlos usa **Google Chrome**, sin abrir ventanas: tenlo
 instalado. Si no puede dibujar un diagrama, te entrega su JSON y no toca la pregunta.
@@ -160,9 +163,11 @@ habla a ningún host fuera de `$EDUGAMI_URL`.
 
 **Dónde se escribe ese conocimiento.** El catálogo de acciones lo genera `edugami-platform`
 (`bundle exec rake review:catalog`, en su `knowledge/`), y allá un spec falla si alguien agrega una
-acción y no la documenta. Lo del editor lo escribe `edugami-frontend` en su `knowledge/`, junto al
-código que lo define: un resumen y una entrada por editor. Cambiarlo es un PR en ese repo; llega a
-los agentes con su deploy a producción, sin tocar este.
+acción y no la documenta. Lo que no es una tarea, como el aviso de una clase de un plan anual, se
+escribe a mano en esa misma carpeta, en el PR que cambia el endpoint. Lo del editor lo escribe
+`edugami-frontend` en su `knowledge/`, junto al código que lo define: un resumen y una entrada por
+editor. Cambiarlo es un PR en ese repo; llega a los agentes con su deploy a producción, sin tocar
+este.
 
 **El plugin no lleva `version`, a propósito.** Sin ella, Claude Code toma el commit como versión
 y Codex reinstala el plugin cada vez que cambia el commit de `main`: todo lo que llega ahí es una

@@ -118,7 +118,7 @@ la va a usar.
 
 | Repo | Qué tiene |
 |---|---|
-| edugami-platform | La tabla, la API (`/knowledge`), la publicación (`POST /knowledge/publish`) y su `knowledge/`: el catálogo de acciones, que genera `rake review:catalog`. |
+| edugami-platform | La tabla, la API (`/knowledge`), la publicación (`POST /knowledge/publish`) y su `knowledge/`: el catálogo de acciones, que genera `rake review:catalog`, y lo que no es una tarea, escrito a mano, como los avisos de las clases del plan anual. |
 | edugami-frontend | Su `knowledge/`: un resumen del editor y una entrada por editor. Además, Admin → Conocimiento y los visualizadores. |
 | plugin-edugami | El agente editorial: lee `/knowledge` con su cuenta de agente, sin copias. |
 | ai-platform | Puede publicar el tipo IA, pero todavía no lo hace. |
