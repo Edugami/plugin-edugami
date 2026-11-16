@@ -352,7 +352,7 @@ acciones y ninguna se adivina por el nombre.
 | El contenido de una pregunta o cápsula: enunciado, alternativas, explicación, rúbrica, etiquetas | `GET /knowledge/api/preguntas-y-capsulas` |
 | Una planificación de clase, sus bloques, materiales o indicadores | `GET /knowledge/api/planificaciones-de-clase-y-sus-bloques` |
 | Un plan anual, sus unidades y sus portadas, clases, feriados o distribución horaria | `GET /knowledge/api/planes-anuales` |
-| El aviso de una clase de un plan anual (el «comentario de aviso»): no es una tarea y solo lo pone un super admin | `GET /knowledge/api/avisos-de-las-clases-del-plan-anual` |
+| El aviso de una clase de un plan anual (el «comentario de aviso»): no es una tarea, va por su propio endpoint | `GET /knowledge/api/avisos-de-las-clases-del-plan-anual` |
 | Una presentación y sus slides | `GET /knowledge/api/presentaciones` |
 | Una pregunta **ya publicada**: visibilidad, estado, dificultad, título | `GET /knowledge/api/preguntas-ya-publicadas` |
 
@@ -623,9 +623,8 @@ espera.
 Si te dice que ya te lo compartió, vuelve a intentarlo una vez. Si sigue en 401, ya no es que
 falte compartirlo: cuéntale lo que pasó y pregúntale si se lo reportas al equipo (ver 9).
 
-**Lo que la base de conocimiento dice que es solo de super admin**, como el aviso de una clase de
-un plan anual, no se arregla compartiendo: tu cuenta no es super admin. No le pidas que te comparta
-nada; dile que eso lo hace un super admin desde la plataforma.
+El aviso de una clase de un plan anual sigue la misma regla: lo pones si puedes editar el plan.
+Si `can_lock_classes` viene en `false`, pídele que te comparta **el plan** en edición.
 
 ## 9. Si algo falla: pregunta si se lo reportas al equipo
 
@@ -645,9 +644,8 @@ hayas explicado. La pregunta va al final de tu respuesta, sola en su línea, y e
 
 **No preguntes por lo que se resolvió en la sesión**: un `invalid_token` que se arregló con
 login, el sandbox sin red que se arregló corriendo afuera, un 401 que se arregló compartiendo el
-recurso. Tampoco por una pregunta con `conflicts.has_blocking` —eso se deriva a la plataforma—,
-por lo que es solo de super admin —eso lo hace un super admin (ver 8)— ni por un cambio que la
-persona no aprobó. Un 401 la primera vez, todavía no: primero pídele que
+recurso. Tampoco por una pregunta con `conflicts.has_blocking` —eso se deriva a la plataforma—
+ni por un cambio que la persona no aprobó. Un 401 la primera vez, todavía no: primero pídele que
 te comparta el recurso (ver 8).
 
 Si dice que sí, arma el reporte —qué te pidió, qué estabas haciendo, el error, los ids y lo que
