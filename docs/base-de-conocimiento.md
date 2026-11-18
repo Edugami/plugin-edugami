@@ -1,10 +1,10 @@
 # La base de conocimiento de Edugami
 
 Lo que los agentes y los sistemas de Edugami necesitan saber de la plataforma (cómo guarda el
-editor cada elemento, qué acciones acepta la API, la línea gráfica…) vive en un solo lugar: la
-tabla `knowledge_entries` de edugami-platform, detrás de `/knowledge`. Cada repo escribe lo suyo
-junto al código que lo describe y lo publica en su deploy a producción. Quien lee, sea un agente,
-una persona u otro sistema, ve solo lo que su rol le deja.
+editor cada elemento, qué acciones acepta la API, cómo planifica Edugami, la línea gráfica…) vive
+en un solo lugar: la tabla `knowledge_entries` de edugami-platform, detrás de `/knowledge`. Cada
+repo escribe lo suyo junto al código que lo describe y lo publica en su deploy a producción. Quien
+lee, sea un agente, una persona u otro sistema, ve solo lo que su rol le deja.
 
 Esto cuenta la idea completa. Cómo lo hace el código, y qué hacer si falla una publicación, está en
 [`.claude/context/knowledge.md`](https://github.com/Edugami/edugami-platform/blob/development/.claude/context/knowledge.md)
@@ -35,7 +35,7 @@ Cada entrada es una fila:
 
 | Campo | Qué es | Ejemplo |
 |---|---|---|
-| tipo | De qué trata: uno de los cinco de abajo. | `Editor` |
+| tipo | De qué trata: uno de los seis de abajo. | `Editor` |
 | nombre | Cuál es dentro de su tipo. Texto libre. | `Diagramas` |
 | dirección | `tipo/nombre` sin tildes: su URL en la API. | `editor/diagramas` |
 | contenido | El texto, en markdown. | |
@@ -51,6 +51,7 @@ Los tipos, con el repo que puede publicar cada uno:
 | API | Qué acciones acepta la API y qué hace cada una. | edugami-platform |
 | IA | Qué hacen los flujos de IA, qué reciben y qué devuelven. | ai-platform, que todavía no publica |
 | Pedagogía | Criterios: estrategias de enseñanza, cómo es una buena pregunta o rúbrica. | edugami-frontend |
+| Planificaciones | Cómo se planifica en Edugami: lo común y lo de cada asignatura y nivel. Lo escribe el equipo de diseño. | edugami-frontend |
 | Marca | La identidad visual: colores, tipografía e imágenes. | nadie: se escribe a mano |
 
 Cualquier tipo se puede escribir también a mano, en el admin.
@@ -89,6 +90,22 @@ revisa que venga del workflow de producción de un repo autorizado, y que escrib
 (`config/knowledge_publishers.yml`). Lo que no cambió no se toca, y lo que el repo dejó de mandar se
 archiva. Estas entradas no se editan en el admin: se cambian con un PR.
 
+**En subcarpetas.** edugami-frontend publica también las subcarpetas de su `knowledge/`. Cada
+archivo sigue siendo una entrada, y su dirección sigue siendo `tipo/nombre`: la carpeta ordena, no
+cambia la dirección. Así están las planificaciones, del tipo Planificaciones:
+
+| Archivo, en `knowledge/planificaciones/` | Nombre | Dirección |
+|---|---|---|
+| `README.md` | Común | `planificaciones/comun` |
+| `matematica/README.md` | Matemática | `planificaciones/matematica` |
+| `matematica/basica/README.md` | Matemática · Básica | `planificaciones/matematica-basica` |
+| `matematica/media/README.md` | Matemática · Media | `planificaciones/matematica-media` |
+
+Lenguaje tiene las mismas tres, y cómo se combinan lo dice la común. Las escribe el equipo de
+diseño, y son solo para `editorial, agentes`: un test del front falla si un archivo de esa carpeta
+se abre a alguien más, si le falta tipo o nombre o si repite los de otro. Otra asignatura es una
+copia de una carpeta con sus nombres cambiados.
+
 **A mano.** En Admin → Conocimiento, los admins académicos de Edugami crean, editan, archivan y
 vuelven a una versión anterior. Sirve para lo que no tiene un repo, como la marca. Una entrada
 archivada vuelve, con su historial, creando otra con el mismo tipo y nombre.
@@ -96,17 +113,17 @@ archivada vuelve, con su historial, creando otra con el mismo tipo y nombre.
 Todo cambio queda en el historial, con quién lo hizo o de qué commit salió, y avisa en Slack, en
 el canal de los agentes.
 
-**Links entre entradas.** Un archivo enlaza a otro por su nombre, como en GitHub:
-`[Diagramas](editor-diagramas.md#chrome-sin-ventana)`. Así el link funciona en GitHub, en el
-admin (abre esa entrada y baja hasta el título) y para el agente (el índice le muestra el archivo
-de cada entrada). En edugami-frontend, un test falla si un link apunta a un archivo o a un título
-que no existe.
+**Links entre entradas.** Un archivo enlaza a otro por su ruta desde su carpeta, como en GitHub:
+`[Diagramas](editor-diagramas.md#chrome-sin-ventana)`, o `[lo común](../README.md)` desde una
+subcarpeta. Así el link funciona en GitHub, en el admin (abre esa entrada y baja hasta el título)
+y para el agente (el índice le muestra el archivo de cada entrada). En edugami-frontend, un test
+falla si un link apunta a un archivo o a un título que no existe.
 
 ## Cómo se lee
 
 Con la misma sesión que el resto de la API (`Authorization: Bearer …` y `X-CTX-U`):
 
-- `GET /knowledge` es el índice: los cinco tipos, cada uno con qué va, quién lo publica y las
+- `GET /knowledge` es el índice: los seis tipos, cada uno con qué va, quién lo publica y las
   entradas que puedes leer, sin el contenido.
 - `GET /knowledge/<dirección>` es una entrada, con su contenido y sus últimas 20 versiones. Si no
   es para ti, responde 404.
@@ -119,7 +136,7 @@ la va a usar.
 | Repo | Qué tiene |
 |---|---|
 | edugami-platform | La tabla, la API (`/knowledge`), la publicación (`POST /knowledge/publish`) y su `knowledge/`: el catálogo de acciones, que genera `rake review:catalog`, y lo que no es una tarea, escrito a mano, como los avisos de las clases del plan anual. |
-| edugami-frontend | Su `knowledge/`: un resumen del editor y una entrada por editor. Además, Admin → Conocimiento y los visualizadores. |
+| edugami-frontend | Su `knowledge/`: un resumen del editor, una entrada por editor y, en `knowledge/planificaciones/`, cómo planifica Edugami, por asignatura y nivel. Además, Admin → Conocimiento y los visualizadores. |
 | plugin-edugami | El agente editorial: lee `/knowledge` con su cuenta de agente, sin copias. |
 | ai-platform | Puede publicar el tipo IA, pero todavía no lo hace. |
 
@@ -157,6 +174,10 @@ apunta a uno, y el admin lo abre en su pestaña «Probar».
 - **Tipo y nombre, dos niveles.** «Frontend» nunca fue un tema: eso es el origen. El origen va
   aparte del tipo porque un tema no es un repo (la marca no tiene ninguno), y quién puede pisar qué
   depende del origen.
+- **Planificaciones es un tipo aparte, no parte de Editor.** No dice cómo guarda algo el editor: es
+  cómo hace Edugami sus planificaciones, y lo escribe el equipo de diseño. Vive en edugami-frontend
+  porque ese repo ya publica y su deploy ya está autorizado. La asignatura y el nivel van en el
+  nombre («Matemática · Básica») y en las carpetas, no en la dirección, que sigue con dos niveles.
 - **El contenido es markdown, no binario ni proto.** El historial guarda los cambios en JSON, donde
   un binario no cabe, y la estructura (tipo, nombre, audiencias…) ya está en columnas.
 - **Se archiva, no se borra,** para no perder el historial. Una entrada manual que vuelve parte
@@ -171,6 +192,8 @@ apunta a uno, y el admin lo abre en su pestaña «Probar».
 
 ## Lo que falta
 
+- Que el equipo de diseño escriba las planificaciones: hoy cada entrada dice que todavía no está
+  escrita.
 - Que ai-platform publique su `knowledge/`. El tipo IA ya existe y su repo ya está autorizado.
 - Entradas para docentes: hoy lo del editor es solo para editorial y agentes, y la idea es
   abrírselo a los docentes con plan pagado.

@@ -166,8 +166,10 @@ habla a ningún host fuera de `$EDUGAMI_URL`.
 acción y no la documenta. Lo que no es una tarea, como el aviso de una clase de un plan anual, se
 escribe a mano en esa misma carpeta, en el PR que cambia el endpoint. Lo del editor lo escribe
 `edugami-frontend` en su `knowledge/`, junto al código que lo define: un resumen y una entrada por
-editor. Cambiarlo es un PR en ese repo; llega a los agentes con su deploy a producción, sin tocar
-este.
+editor. Cómo planifica Edugami también vive ahí, en `knowledge/planificaciones/`, con una carpeta
+por asignatura y otra por nivel dentro de ella: lo escribe el equipo de diseño, y solo lo leen el
+equipo editorial y los agentes. Cambiarlo es un PR en ese repo; llega a los agentes con su deploy a
+producción, sin tocar este.
 
 **El plugin no lleva `version`, a propósito.** Sin ella, Claude Code toma el commit como versión
 y Codex reinstala el plugin cada vez que cambia el commit de `main`: todo lo que llega ahí es una

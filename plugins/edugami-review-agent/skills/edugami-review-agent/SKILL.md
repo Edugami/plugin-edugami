@@ -145,8 +145,10 @@ te responde 404, no existe o no es para ti: no la busques por otro lado.
 
 Las entradas de un repo se enlazan entre sí por su archivo, como en GitHub:
 `[Diagramas](editor-diagramas.md)` es la que tiene `knowledge/editor-diagramas.md` como
-`source_path` (el índice lo muestra entre paréntesis). Lo que va después de `#` es un título de
-esa entrada: `#chrome-sin-ventana` es «Chrome sin ventana».
+`source_path` (el índice lo muestra entre paréntesis). La ruta va desde la carpeta del archivo
+donde está el link: en `knowledge/planificaciones/matematica/README.md`, `../README.md` es la que
+sale de `knowledge/planificaciones/README.md`. Lo que va después de `#` es un título de esa
+entrada: `#chrome-sin-ventana` es «Chrome sin ventana».
 
 ## 3. Leer un review
 
@@ -372,6 +374,12 @@ para ver el resultado antes de escribir: `editor/preguntas`, `editor/diagramas` 
 Si vas a crear o cambiar la **portada de una unidad o subunidad** de un plan anual (`updateCover`),
 pide antes `editor/portadas-del-plan-anual`: qué plantillas y colores hay, cómo se reparten el
 texto y la imagen, y que todo tiene que caber en la hoja.
+
+Si vas a crear, corregir o revisar una **planificación**, pide antes cómo planifica Edugami, en el
+tipo Planificaciones: `planificaciones/comun`, la de su asignatura (`planificaciones/matematica`) y
+la de su asignatura en su nivel (`planificaciones/matematica-basica` o
+`planificaciones/matematica-media`). Su asignatura y su nivel vienen en sus `tags`; si no están,
+pregúntale a la persona. Si una no está en tu índice, sigue sin ella.
 
 ### Diagramas y GeoGebra: cada cambio es una versión nueva
 
