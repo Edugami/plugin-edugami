@@ -1,0 +1,7 @@
+{
+  "name": "edugami-review-agent",
+  "description": "Trabajar los recursos de Edugami (Review Tasks, preguntas, planificaciones) desde la terminal contra la API, con una cuenta de agente. Muestra cada cambio y espera tu OK antes de escribir.",
+  "author": {
+    "name": "Edugami"
+  }
+}
