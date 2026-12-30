@@ -9,8 +9,9 @@ También acepta otra entrada y otra salida: `pdf.py [entrada.md] [salida.pdf]`. 
 en /Applications, indica dónde con CHROME=/ruta/al/binario.
 
 Convierte el Markdown en HTML con estilo y lo imprime con Chrome sin ventana. Las anclas de los
-títulos salen iguales que las de GitHub (también las de títulos repetidos, que terminan en -1,
--2…), así que los enlaces internos sirven en los dos.
+títulos se arman como en GitHub (minúsculas, sin puntuación, un guion por espacio, y -1, -2… en
+los repetidos), así que los enlaces internos sirven en los dos. No calza en casos rebuscados, como
+un título «x_2» después de uno «x»: revisa el enlace si escribes uno así.
 """
 import os
 import pathlib
@@ -21,7 +22,6 @@ import sys
 import tempfile
 
 import markdown
-from markdown.extensions.toc import slugify_unicode
 
 CARPETA = pathlib.Path(__file__).resolve().parent
 CHROME = os.environ.get('CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
@@ -94,6 +94,11 @@ def etiquetas(html):
     return re.sub(r'<p>(<strong>[^<]*</strong>[^<]{0,40}:?)</p>', r'<p class="etiqueta">\1</p>', html)
 
 
+def ancla_github(valor, separador):
+    """El ancla que GitHub le da a un título: no junta espacios seguidos como slugify_unicode."""
+    return re.sub(r'[^\w\- ]', '', valor.strip().lower()).replace(' ', separador)
+
+
 def anclas_como_github(html):
     """Python-Markdown numera los títulos repetidos con _1, _2…; GitHub, con -1, -2…
 
@@ -119,7 +124,7 @@ def main():
     encabezado = re.search(r'^# (.+)$', texto, re.M)
     titulo = encabezado.group(1) if encabezado else entrada.stem
     cuerpo = markdown.markdown(texto, extensions=['extra', 'sane_lists', 'toc'],
-                               extension_configs={'toc': {'slugify': slugify_unicode}})
+                               extension_configs={'toc': {'slugify': ancla_github}})
     cuerpo = anclas_como_github(etiquetas(clases_de_avisos(cuerpo)))
     html = ('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>{}</title>'
             '<style>{}</style></head><body>{}</body></html>').format(titulo, CSS, cuerpo)
@@ -132,9 +137,10 @@ def main():
                                      '--no-pdf-header-footer', '--print-to-pdf=' + str(pdf),
                                      pagina.as_uri()],
                                     capture_output=True, text=True, timeout=120)
-        except FileNotFoundError:
-            sys.exit('No encuentro Chrome en {}. Indica dónde está con CHROME=/ruta/al/binario.'
-                     .format(CHROME))
+        except OSError as error:
+            sys.exit('No pude correr Chrome en {} ({}). Indica el binario con '
+                     'CHROME=/ruta/al/binario (dentro del .app: Contents/MacOS/Google Chrome).'
+                     .format(CHROME, error))
         # Chrome sale con 0 aunque no haya podido escribir el PDF: hay que mirar el archivo.
         if chrome.returncode or not pdf.is_file() or pdf.stat().st_size == 0:
             sys.exit('Chrome no generó el PDF:\n' + chrome.stderr)

@@ -40,10 +40,19 @@ siguiente (o con `/reload-plugins`). Si falla, no avisa.
 Para actualizar a mano: `claude plugin marketplace update edugami` y después
 `claude plugin update edugami-review-agent@edugami`.
 
+**Usa el modo Manual.** Desde la 2.1.283, Claude Code empieza en modo Auto, en el que un
+clasificador aprueba los comandos sin preguntarte. Pon `"permissions": {"defaultMode": "default"}`
+en `~/.claude/settings.json` (la [guía](docs/instalar.md#paso-1-instala-claude-code) trae un bloque
+que lo agrega sin tocar el resto) o abre Claude Code con `--permission-mode manual`. Aprueba con
+*Yes*, no con *Yes, and don't ask again…*, y lee cada comando como dice la
+[regla 3 de la guía](docs/instalar.md#seguridad-cinco-reglas).
+
 No lo agregues también desde claude.ai (*Settings → Plugins*): esa copia llega a Claude Code
-aparte, en `~/.claude/plugins/synced/`, y no se pone al día con lo de arriba. Si ya la tienes, el
-agente te avisa al empezar. No borres esa carpeta, que vuelve a aparecer: sácala en claude.ai,
-abriendo **edugami-review-agent** en *Settings → Plugins* y eligiendo **Remove**.
+aparte, en `~/.claude/plugins/synced/`, y no se pone al día con lo de arriba. Si es la única que
+tienes, el agente te avisa al empezar; si también lo instalaste como arriba, Claude Code usa la
+del marketplace, pero la de claude.ai igual aparece en el chat y en Cowork, donde no funciona. No
+borres esa carpeta, que vuelve a aparecer: sácala en claude.ai, abriendo
+**edugami-review-agent** en *Settings → Plugins* y eligiendo **Remove** en su menú.
 
 ### Codex
 
@@ -69,13 +78,14 @@ si hay commits nuevos, reinstala el plugin. Si no puede, te avisa con un mensaje
 `Codex could not update marketplace`. Para actualizar a mano:
 `codex plugin marketplace upgrade edugami`.
 
-Por defecto Codex corre los comandos en un sandbox sin red, así que cada vez que el agente llame
-a la API te va a pedir permiso. Apruébalas una a una y fíjate que vayan a tu `EDUGAMI_URL`. No le
-des permiso permanente a `curl` ni actives `network_access`: una instrucción escondida en el
-contenido de un recurso podría mandar tu contraseña a otro lado sin que Codex te pregunte.
-En la app ChatGPT, los permisos vienen por defecto en *Approve for me*, que manda los pedidos a
-un revisor automático en vez de preguntarte: cámbialo a *Ask for approval* en el control de
-permisos que está debajo del cuadro de texto, y revísalo en cada conversación nueva.
+Por defecto Codex corre los comandos en un sandbox sin red, así que cada vez que el agente llame a
+la API te va a pedir permiso. Apruébalas una a una y lee cada comando como dice la
+[regla 3 de la guía](docs/instalar.md#seguridad-cinco-reglas). No le des permiso permanente a `curl`
+ni actives `network_access`: una instrucción escondida en el contenido de un recurso podría mandar
+tu contraseña a otro lado sin que Codex te pregunte. En la app ChatGPT, los permisos vienen por
+defecto en *Approve for me*, que manda los pedidos a un revisor automático en vez de preguntarte:
+cámbialo a *Ask for approval* en el control de permisos que está debajo del cuadro de texto, y
+revísalo en cada conversación nueva.
 
 Dibujar un diagrama o un GeoGebra abre Chrome, que dentro del sandbox no arranca: para eso
 también te va a pedir permiso de correr afuera.
@@ -95,23 +105,31 @@ Enlázalo, no lo copies: una copia no se actualiza nunca. Si el enlace quedó bi
 `ls ~/.config/opencode/skills/edugami-review-agent/SKILL.md` encuentra el archivo.
 
 **OpenCode corre cualquier comando sin preguntarte**: su política por defecto lo permite todo.
-Para que te pida permiso antes de cada comando, agrega esta regla a
-`~/.config/opencode/opencode.json` (si el archivo no existe, créalo con esto):
+Para que te pida permiso antes de cada comando, de cada página web y de tocar archivos fuera de la
+carpeta del proyecto, agrega estas reglas a `~/.config/opencode/opencode.json` (si el archivo no
+existe, créalo con esto):
 
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
-  "permission": { "bash": "ask" }
+  "permission": {
+    "bash": "ask",
+    "webfetch": "ask",
+    "external_directory": "ask"
+  }
 }
 ```
 
-Es la forma de OpenCode 1, y OpenCode 2 la sigue leyendo (la traduce a
-`{"action": "shell", "resource": "*", "effect": "ask"}`). La forma nueva, `permissions`, en
-cambio, hace que OpenCode 1 no arranque.
+Con solo `bash`, el agente igual podría leer `~/.zshrc` y mandarlo con una petición web sin
+preguntarte: OpenCode 2 deja leer fuera del proyecto, y los dos dejan pedir páginas. Esta es la
+forma de OpenCode 1, y OpenCode 2 la sigue leyendo (la traduce a sus reglas `shell`, `webfetch` y
+`external_directory`). La forma nueva, `permissions`, en cambio, hace que OpenCode 1 no arranque.
 
-Cuando el agente llame a la API, elige *Allow once* solo si va a tu `EDUGAMI_URL`. No elijas
-*Always allow* (en algunas versiones, *Allow always*), que guarda un permiso para todos los
-comandos parecidos, ni abras OpenCode con `--auto`, `--yolo` o `--dangerously-skip-permissions`.
+Cuando el agente pida permiso, lee el comando como dice la
+[regla 3 de la guía](docs/instalar.md#seguridad-cinco-reglas). Para archivos fuera del proyecto,
+aprueba solo `~/.edugami/plugin-edugami` y `/tmp`. No elijas *Always allow* (en algunas versiones,
+*Allow always*), que guarda un permiso para todos los comandos parecidos, ni abras OpenCode con
+`--auto`, `--yolo` o `--dangerously-skip-permissions`.
 
 Para actualizar: `git -C ~/.edugami/plugin-edugami pull`, y abre una sesión nueva. Eso no
 pasa solo, pero el agente revisa al empezar si tu clon está atrasado y te avisa.
@@ -165,8 +183,9 @@ aparece un archivo nuevo deja de cargar la extensión. Si te pasa, desinstálala
 instalarla.
 
 Gemini te pide permiso para activar el skill y antes de cada comando que corre el agente. Elige
-*Allow once* y fíjate que vayan a tu `EDUGAMI_URL`. No elijas *Allow for this session* ni *Allow
-this command for all future sessions* para `curl` ni para `python3`, ni uses `--yolo`: Gemini
+*Allow once* después de leer el comando como dice la
+[regla 3 de la guía](docs/instalar.md#seguridad-cinco-reglas). No elijas *Allow for this session* ni
+*Allow this command for all future sessions* para `curl` ni para `python3`, ni uses `--yolo`: Gemini
 aprueba por comando, no por destino, y una instrucción escondida en el contenido de un recurso
 podría mandar tu contraseña a otro lado sin que Gemini te pregunte.
 
@@ -216,13 +235,13 @@ desinstales ese plugin, que trae todo lo demás que importaste: borra solo su ca
 Por defecto `agy` corre los comandos dentro de un sandbox sin red, y un revisor automático decide
 cuáles salen de él (o te pregunta a ti). Necesitan salir las llamadas a la API, la revisión de si
 hay una versión nueva en GitHub y Chrome, para dibujar un diagrama o un GeoGebra. Si te pregunta,
-fíjate que vayan a tu `EDUGAMI_URL` o a `github.com`. No le des permiso permanente a `curl` ni a
-`python3`, ni abras `agy` con `--dangerously-skip-permissions`: una instrucción escondida en el
-contenido de un recurso podría mandar tu contraseña a otro lado sin que nadie te pregunte.
-Para que `agy` te pregunte siempre en vez de dejárselo al revisor automático, cambia **Agent
-Mode** a `default` en `/config`. En la app de Antigravity, revisa en **Settings → Permissions**
-que diga **Request Review**, que pregunta antes de cada comando que sale del sandbox: con una
-cuenta personal viene así, pero con una de Google Workspace puede venir en **Auto**. No la
+lee el comando como dice la [regla 3 de la guía](docs/instalar.md#seguridad-cinco-reglas). No le des
+permiso permanente a `curl` ni a `python3`, ni abras `agy` con `--dangerously-skip-permissions`: una
+instrucción escondida en el contenido de un recurso podría mandar tu contraseña a otro lado sin que
+nadie te pregunte. Para que `agy` te pregunte siempre en vez de dejárselo al revisor automático,
+cambia **Agent Mode** a `default` en `/config`. En la app de Antigravity, revisa en **Settings →
+Permissions** que diga **Request Review**, que pregunta antes de cada comando que sale del sandbox:
+con una cuenta personal viene así, pero con una de Google Workspace puede venir en **Auto**. No la
 dejes en **Auto** ni en **Turbo**.
 
 Para desinstalarlo: `agy plugin uninstall edugami-review-agent`.

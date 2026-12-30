@@ -169,9 +169,10 @@ else
     print -r -- "export EDUGAMI_URL=https://prod.edugami.pro"
     print -r -- "export EDUGAMI_EMAIL=${(qq)correo}"
     print -r -- "export EDUGAMI_PASSWORD=${(qq)clave}"
-  } > ~/.zshrc
+  } >| ~/.zshrc &&
+    echo "Listo. Cierra esta ventana de Terminal y abre una nueva." ||
+    echo "No pude guardar los datos. Pídele ayuda a alguien del equipo."
   unset correo clave resto
-  echo "Listo. Cierra esta ventana de Terminal y abre una nueva."
 fi
 ```
 
@@ -202,6 +203,26 @@ aparece la dirección o el correo, o dice *Clave: FALTA*, repite este paso.
 > correo. Si el agente te la pide, dile que no: la tiene que leer de tu Mac. Si no la
 > encuentra, revisa este paso.
 
+### 0.6 Si ya lo tenías instalado de antes
+
+Si es la primera vez que lo instalas, sáltate este paso.
+
+Si lo instalaste **el 28 de diciembre de 2026 o antes**, tu copia no se pone al día sola: ese
+día el repositorio del plugin empezó de cero. Antes de seguir, en la Terminal:
+
+- **Claude:** pega `claude plugin marketplace remove edugami` y después sigue los pasos de
+  [Claude](#claude-anthropic) desde el paso 2.
+- **ChatGPT y Codex:** pega `codex plugin marketplace remove edugami` y después sigue los pasos
+  de [ChatGPT y Codex](#chatgpt-y-codex-openai) desde el paso 1.
+- **OpenCode:** pega estas dos líneas juntas. Ponen tu copia igual a la de GitHub y borran lo
+  que hayas cambiado dentro de `~/.edugami/plugin-edugami`: si cambiaste algo ahí, pídele ayuda
+  a alguien del equipo antes.
+
+```
+git -C ~/.edugami/plugin-edugami fetch
+git -C ~/.edugami/plugin-edugami reset --hard '@{upstream}'
+```
+
 <div class="salto"></div>
 
 ## Claude (Anthropic)
@@ -231,6 +252,35 @@ grep -qsF .local/bin ~/.zshrc ||
 
 Cierra la Terminal (**Cmd + Q**), ábrela de nuevo y pega `claude --version`. Tiene que mostrar un
 número de versión, por ejemplo `2.1.357 (Claude Code)`.
+
+Por último, pega este bloque completo, una sola vez. Claude Code empieza por defecto en modo
+**Auto**, en el que decide solo qué comandos correr sin preguntarte. Esto hace que empiece en modo
+**Manual**, que te pide permiso antes de cada comando (en la Terminal y en la app):
+
+```
+python3 - <<'FIN'
+import json, os
+ruta = os.path.expanduser('~/.claude/settings.json')
+try:
+    with open(ruta, encoding='utf-8') as archivo:
+        ajustes = json.load(archivo)
+except FileNotFoundError:
+    ajustes = {}
+except ValueError:
+    ajustes = None
+permisos = ajustes.get('permissions', {}) if isinstance(ajustes, dict) else None
+if isinstance(permisos, dict):
+    permisos['defaultMode'] = 'default'
+    ajustes['permissions'] = permisos
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    with open(ruta, 'w', encoding='utf-8') as archivo:
+        json.dump(ajustes, archivo, indent=2, ensure_ascii=False)
+        archivo.write('\n')
+    print('Listo: Claude Code va a empezar en modo Manual.')
+else:
+    print('No pude leer ~/.claude/settings.json. Pide ayuda al equipo.')
+FIN
+```
 
 ### Paso 2. Instala el plugin
 
@@ -274,6 +324,9 @@ Dentro de Claude Code:
 cd ~/Edugami && claude
 ```
 
+Si abajo del cuadro de texto dice *auto mode on*, aprieta **Shift + Tab** hasta que diga
+*manual mode on*.
+
 **En la app Claude:**
 
 1. Si no tienes la app, descárgala desde [claude.ai/download](https://claude.ai/download) e inicia sesión. Si ya estaba
@@ -285,8 +338,9 @@ cd ~/Edugami && claude
    **Edugami**. Si el cuadro de texto está al centro de la ventana, el orden cambia: en el
    primer botón elige **Open a folder** y tu carpeta **Edugami**, y en el segundo (**Runs on**)
    elige **Local**.
-4. En el selector de modo, elige **Manual**: así Claude te pide permiso antes de editar archivos
-   o correr comandos.
+4. En el selector de modo, debajo del cuadro de texto, elige **Manual**: así Claude te pide
+   permiso antes de editar archivos o correr comandos. Si no ves el selector, ábrelo desde el
+   botón **+**, en **Permission mode**.
 5. Escribe tu pedido.
 
 > ✅ **Así sabes que funcionó:** pídele *«Con el agente de Edugami, muéstrame la pregunta 12345»*
@@ -294,8 +348,10 @@ cd ~/Edugami && claude
 
 ### Permisos
 
-Elige siempre el modo **Manual** y aprueba los comandos uno por uno. No uses **Bypass
-permissions** ni `--dangerously-skip-permissions`. Antes de aprobar, lee el comando como dice la [regla 3 de Seguridad](#seguridad-cinco-reglas).
+Usa siempre el modo **Manual** y aprueba cada comando con **Yes**. Antes de aprobar, lee el
+comando como dice la [regla 3 de Seguridad](#seguridad-cinco-reglas). No elijas *Yes, and don't ask again…* ni
+*Yes, and switch to auto mode*, y no uses los modos **Auto** ni **Bypass permissions**, ni
+`--dangerously-skip-permissions`.
 
 ### Para actualizar a mano
 
@@ -313,8 +369,6 @@ claude plugin update edugami-review-agent@edugami
 > una copia aparte. Si el agente te dice que tu copia *viene de claude.ai*, es esa. No borres la
 > carpeta, porque vuelve a aparecer: sácala desde claude.ai, abriendo **edugami-review-agent** en
 > *Settings → Plugins* y eligiendo **Remove** en su menú.
-
-<div class="salto"></div>
 
 ## ChatGPT y Codex (OpenAI)
 
@@ -381,11 +435,11 @@ elige **edugami-review-agent**, o nómbralo con palabras como en la app.
 ### Permisos
 
 Codex corre los comandos en un *sandbox* sin internet. Cada vez que el agente se conecte a
-Edugami te va a pedir permiso para salir: lee el comando como dice la [regla 3 de Seguridad](#seguridad-cinco-reglas) y elige **Allow once** en la
-app, o **Yes, proceed** (o *Yes, just this once*) en la Terminal. No elijas *Allow this conversation*,
-*Always allow*, *Allow similar commands* ni ninguna opción que diga *Yes, and don't ask
-again…*. Para dibujar diagramas también pide permiso, porque Chrome no arranca dentro del
-sandbox. No actives **Full access**.
+Edugami te va a pedir permiso para salir: lee el comando como dice la [regla 3 de Seguridad](#seguridad-cinco-reglas) y
+elige **Allow once** en la app, o **Yes, proceed** (o *Yes, just this once*) en la Terminal. No
+elijas *Allow this conversation*, *Always allow*, *Allow similar commands* ni ninguna opción que
+diga *Yes, and don't ask again…*. Para dibujar diagramas también pide permiso, porque Chrome no
+arranca dentro del sandbox. No actives **Full access**.
 
 ### Para actualizar a mano
 
@@ -455,7 +509,8 @@ sácalo con `agy plugin uninstall edugami`.
 
 1. Descarga la app desde [antigravity.google](https://antigravity.google) (*Download for Apple Silicon* o *for Intel*). Pide
    macOS 13 o más nuevo.
-2. Ábrela y entra con la misma cuenta de Google. Si te pregunta a qué te dedicas
+2. Ábrela y entra con la misma cuenta de Google. Si ya estaba abierta, ciérrala con **Cmd + Q**
+   y vuelve a abrirla para que lea tus credenciales. Si te pregunta a qué te dedicas
    (*What best describes your work?*), elige **Software Engineering** o aprieta **Skip**. Así,
    cuando el agente te pida permiso, ves el comando completo y puedes revisar qué hace. Si ya
    elegiste otra opción, cámbiala en **Settings → General → Interface Layout**.
@@ -490,8 +545,8 @@ Antigravity corre los comandos en un *sandbox* sin internet. Cuando un comando n
 - **En la Terminal**, el modo `default` (paso 3) te pregunta. El modo `auto`, con el que parte
   `agy`, deja que un revisor automático decida.
 
-Cuando te pregunte, lee el comando como dice la [regla 3 de Seguridad](#seguridad-cinco-reglas). No le des permiso permanente a `curl` ni a
-`python3`, ni abras `agy` con `--dangerously-skip-permissions`.
+Cuando te pregunte, lee el comando como dice la [regla 3 de Seguridad](#seguridad-cinco-reglas). No le des permiso
+permanente a `curl` ni a `python3`, ni abras `agy` con `--dangerously-skip-permissions`.
 
 > ⚠️ **No guardes la contraseña en la app**, ni en *Environment variables* ni en *Network secrets*
 > (las dos están en **Settings → System → Environments**). Esas secciones son para los agentes que
@@ -545,12 +600,13 @@ cd ~/Edugami && gemini
   siguiente.
 - Si lo que aparece arriba de esa pregunta dice *Do you want to trust this workspace to install
   extensions?*, es otra cosa: Gemini quiere que confíes en tu carpeta Edugami. Baja con la flecha
-  hasta **No** y aprieta **Enter** (ojo: viene marcado *Yes*). Después actualiza a mano con
+  hasta **No** y aprieta **Enter** (ojo: viene marcado *Yes*). Después sal de Gemini: escribe
+  `/quit` y aprieta **Enter**. Ya en la Terminal, pega
   `cd ~/.edugami && gemini extensions update edugami`, escribiendo `y` y **Enter** cada vez que
-  pregunte.
-- Antes de cada comando del agente, Gemini te pide permiso: lee el comando como dice la [regla 3 de Seguridad](#seguridad-cinco-reglas) y elige
-  **Allow once**. No elijas
-  *Allow for this session* ni *Allow this command for all future sessions*, ni uses `--yolo`.
+  pregunte. Para seguir trabajando, vuelve a abrirlo con `cd ~/Edugami && gemini`.
+- Antes de cada comando del agente, Gemini te pide permiso: lee el comando como dice la
+  [regla 3 de Seguridad](#seguridad-cinco-reglas) y elige **Allow once**. No elijas *Allow for this session* ni
+  *Allow this command for all future sessions*, ni uses `--yolo`.
 - **No toques la carpeta `~/.gemini/extensions/edugami`**: ni la abras en el Finder. Si cambia
   algo ahí, Gemini deja de cargar la extensión. Si te pasa, desinstálala con
   `gemini extensions uninstall edugami` y vuelve a instalarla.
@@ -572,8 +628,9 @@ ln -sfn $S/edugami-review-agent ~/.config/opencode/skills/edugami-review-agent
 ```
 
 Si lo pegas de nuevo y dice *fatal: destination path … already exists*, es que ya estaba
-instalado. Si esa copia está atrasada, o es de antes de que el repositorio fuera público, el
-agente te avisa al empezar y te da el comando para ponerla al día.
+instalado. Si lo instalaste el 28 de diciembre de 2026 o antes, haz el
+[paso 0.6](#06-si-ya-lo-tenías-instalado-de-antes). Si no, no pasa nada: cuando tu copia está
+atrasada, el agente te avisa al empezar.
 
 **Así sabes que funcionó:** `ls ~/.config/opencode/skills/edugami-review-agent/SKILL.md`
 encuentra el archivo.
@@ -593,17 +650,25 @@ Si responde *No such file or directory*, créalo así:
 cat > ~/.config/opencode/opencode.json <<'EOF'
 {
   "$schema": "https://opencode.ai/config.json",
-  "permission": { "bash": "ask" }
+  "permission": {
+    "bash": "ask",
+    "webfetch": "ask",
+    "external_directory": "ask"
+  }
 }
 EOF
 ```
 
-Sirve en OpenCode 1 y en OpenCode 2. Si el archivo ya existía, agrégale la línea de
-`"permission"` (o pídele ayuda a alguien del equipo).
+Así te pregunta antes de cada comando, antes de abrir una página web y antes de tocar archivos
+fuera de tu carpeta Edugami. Sirve en OpenCode 1 y en OpenCode 2. Si el archivo ya existía,
+agrégale esas tres reglas de `"permission"` (o pídele ayuda a alguien del equipo).
 
-Cuando OpenCode te pida permiso, lee el comando como dice la [regla 3 de Seguridad](#seguridad-cinco-reglas) y elige **Allow once**. No elijas
-*Always allow* (en algunas versiones, *Allow always*), que guarda un permiso permanente para
-comandos parecidos (por ejemplo, todos los `curl`), ni abras OpenCode con `--auto`.
+Cuando OpenCode te pida permiso, lee el comando como dice la [regla 3 de Seguridad](#seguridad-cinco-reglas) y elige
+**Allow once**. Si te pide tocar archivos fuera de tu carpeta, apruébalo solo si están en
+`~/.edugami/plugin-edugami` (el propio plugin) o en `/tmp`; si es `~/.zshrc` u otra carpeta,
+recházalo. No elijas *Always allow* (en algunas versiones, *Allow always*), que guarda un permiso
+permanente para comandos parecidos (por ejemplo, todos los `curl`), ni abras OpenCode con
+`--auto`.
 
 ### Úsalo
 
@@ -631,9 +696,10 @@ Ninguna app de celular puede correr el agente por sí sola. Lo que sí puedes ha
 sesión corriendo en tu Mac y **manejarla desde el celular**. El agente sigue trabajando en el Mac,
 así que el Mac tiene que quedar prendido, despierto y con la sesión abierta.
 
-- **Claude:** en la Terminal, `cd ~/Edugami && claude remote-control`, o escribe `/remote-control`
-  en una sesión de la app Claude. Después la abres desde la app Claude del celular. En los planes
-  Team y Enterprise, un administrador tiene que activarlo primero.
+- **Claude:** en la Terminal, `cd ~/Edugami && claude remote-control --permission-mode default`,
+  o escribe `/remote-control` en una sesión de la app Claude que esté en modo **Manual**.
+  Después la abres desde la app Claude del celular. En los planes Team y Enterprise, un
+  administrador tiene que activarlo primero.
 - **ChatGPT:** en la app ChatGPT para Mac, ve a **Settings → Connections → Control this Mac or
   PC** y elige **Set up**. Escanea el código QR con el celular y entra con la misma cuenta.
   Después, en la app ChatGPT del celular, entra a **Codex** y elige tu Mac. La app del Mac tiene
@@ -656,7 +722,7 @@ así que el Mac tiene que quedar prendido, despierto y con la sesión abierta.
 | App Gemini (web, celular o Mac) | Sus *skills* corren en la nube de Google y no pueden conectarse a internet, así que no llegan a Edugami. |
 | Gemini en Gmail y Docs | No acepta *skills*. |
 | *Remote Agents* de Antigravity | Corren en la nube de Google. |
-| Subir el plugin como archivo a claude.ai, ChatGPT o Gemini | Corre en la nube, sin tus credenciales, y esa copia no se actualiza nunca. |
+| Subir el plugin como archivo a claude.ai, ChatGPT o Gemini | Corre en la nube, sin tus credenciales, y esa copia no se actualiza nunca. Si ya lo subiste a claude.ai, apágalo en *Customize → Skills*. |
 
 ## Seguridad: cinco reglas
 
@@ -671,12 +737,15 @@ intentar que el agente mande tu contraseña a otra parte. Estas reglas lo evitan
    en tu Mac es `https://prod.edugami.pro`. Los que corren `revisar-actualizacion.py` o
    `reportar.py` son del propio plugin. Esos puedes aprobarlos si no mandan nada a otra parte.
    **Recházalo y avísale al equipo** si manda `EDUGAMI_PASSWORD`, otra variable `EDUGAMI_…`,
-   `TOKEN`, `Authorization` o el archivo `~/.zshrc` a otra dirección (un `https://…` que no sea
-   `$EDUGAMI_URL`), **aunque también diga `$EDUGAMI_URL`**. Si no estás seguro, pregúntale al
-   agente qué hace ese comando antes de aprobarlo.
-4. **No uses los modos que se saltan los permisos**: *Bypass permissions*, *Full access*,
-   *Approve for me*, *Always allow*, **Auto** y **Turbo** en la app Antigravity, el modo `auto`
-   de `agy`, `--yolo`, `--auto` ni `--dangerously-skip-permissions`.
+   `TOKEN`, `Authorization`, el archivo `~/.zshrc` o un texto largo que no entiendes (puede ser
+   tu clave copiada) a otra dirección (un `https://…` que no sea `$EDUGAMI_URL`), **aunque
+   también diga `$EDUGAMI_URL`**. Si no estás seguro, pregúntale a alguien del equipo antes de
+   aprobarlo, no al agente: una instrucción escondida también puede cambiar lo que el agente te
+   explica.
+4. **No uses los modos que se saltan los permisos**: **Auto** y *Bypass permissions* en Claude,
+   *Full access* y *Approve for me* en ChatGPT, **Auto** y **Turbo** en la app Antigravity, el
+   modo `auto` de `agy`, las opciones *Always allow* o *don't ask again*, `--yolo`, `--auto` ni
+   `--dangerously-skip-permissions`.
 5. **El agente siempre te muestra el cambio y espera tu OK antes de escribir en Edugami.** Si
    alguna vez no lo hace, detenlo con **Esc** o con el botón de stop y avisa.
 
@@ -689,8 +758,8 @@ intentar que el agente mande tu contraseña a otra parte. Estas reglas lo evitan
 | `Error: unexpected argument "login"` o `unknown subcommand: login` | Tu `agy` es antiguo. Corre `agy update`, cierra la Terminal con **Cmd + Q**, ábrela de nuevo y repite `agy login`. |
 | El agente dice que faltan `EDUGAMI_URL`, `EDUGAMI_EMAIL` o `EDUGAMI_PASSWORD` | Revisa el paso 0.5 en una Terminal nueva. Si usas una app, ciérrala con **Cmd + Q** y vuelve a abrirla. Si sigue: ciérrala otra vez con **Cmd + Q**, abre una Terminal **nueva** y pega `open -a Claude` (o `open -a ChatGPT`, o `open -a Antigravity`). |
 | El login a Edugami falla | Revisa que la dirección sea `https://prod.edugami.pro` y vuelve a pegar el bloque del paso 0.5 con el correo y la contraseña correctos. Si perdiste la contraseña, pídele una nueva al administrador. |
-| *Could not resolve host* | El comando corrió dentro del *sandbox*, que no tiene internet. Apruébale salir del sandbox (una vez). |
-| Un **AVISO** dice que tu copia está atrasada | Corre el comando que trae el aviso y abre una conversación nueva. |
+| *Could not resolve host* | El comando corrió dentro del *sandbox*, que no tiene internet. Si cumple la [regla 3 de Seguridad](#seguridad-cinco-reglas), apruébale salir del sandbox una vez; si no, recházalo. |
+| Un **AVISO** dice que tu copia está atrasada | Corre el comando solo si es uno de los que esta guía da para tu plataforma (*Para actualizar*, el paso 0.6 o el de instalar) y abre una conversación nueva. Si trae otro comando, no lo corras y avísale al equipo. |
 | El bloque del paso 0.5 dice *Esta Terminal no usa zsh*, o la Terminal se llena de mensajes que no paran | Aprieta **Control + C** para detenerlo. Tu Terminal no usa zsh, que es la normal del Mac: pídele ayuda a alguien del equipo. |
 | Antigravity: *No plan found* | Tu cuenta de Google de empresa no tiene Antigravity activado. Si ves el botón **Get access through my organization** (o **Request access**), apriétalo: le manda un correo al administrador de Google Workspace. Lo que tiene que hacer es activar el pago por uso (*pay-as-you-go*) y cargar créditos, o asignarte una licencia de Gemini Enterprise. |
 | Gemini CLI dejó de cargar la extensión | `gemini extensions uninstall edugami` y vuelve a instalarla. |

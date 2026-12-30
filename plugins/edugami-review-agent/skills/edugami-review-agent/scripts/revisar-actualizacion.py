@@ -14,7 +14,8 @@ Cómo llegó el skill se sabe por dónde está este archivo:
 - en una extensión de Gemini CLI (~/.gemini/extensions/<nombre>/, con
   .gemini-extension-install.json en la raíz)
 - en un clon de git, que es como se instala en OpenCode
-- en la carpeta de plugins sincronizados desde claude.ai (~/.claude/plugins/synced/...)
+- en lo que Claude Code baja de la cuenta de claude.ai: un plugin activado ahí
+  (~/.claude/plugins/synced/...) o un skill subido ahí (~/.claude/skills/synced/...)
 
 Corre con el python3 que trae macOS (3.9): nada de tomllib. No escribe nada en la carpeta del
 skill ni importa módulos vecinos, que dejarían un __pycache__: Gemini CLI firma los archivos de la
@@ -296,15 +297,21 @@ def gemini(raiz):
 
 
 def sincronizado():
-    """¿El skill está donde Claude Code deja los plugins que se activan en la cuenta de claude.ai?
+    """¿Claude Code bajó este skill de la cuenta de claude.ai? Devuelve 'plugins', 'skills' o ''.
 
-    Es <configuración de Claude>/plugins/synced/: ~/.claude, o CLAUDE_CONFIG_DIR si está puesta.
-    Un clon cualquiera dentro de otra carpeta plugins/synced no cuenta.
+    Claude Code deja en <configuración>/plugins/synced/ los plugins que se activan en claude.ai, y
+    en <configuración>/skills/synced/ los skills que se suben ahí. La configuración es ~/.claude, o
+    CLAUDE_CONFIG_DIR si está puesta. Un clon cualquiera dentro de otra carpeta synced no cuenta.
     """
     configuraciones = {os.path.expanduser('~/.claude'), os.environ.get('CLAUDE_CONFIG_DIR', '')}
     skill = os.path.realpath(SKILL)
-    return any(skill.startswith(os.path.join(os.path.realpath(config), 'plugins', 'synced') + os.sep)
-               for config in configuraciones if config)
+    for config in configuraciones:
+        for tipo in ('plugins', 'skills'):
+            # realpath de la carpeta synced entera: plugins/ o synced/ pueden ser enlaces.
+            carpeta = os.path.realpath(os.path.join(config, tipo, 'synced')) if config else ''
+            if carpeta and skill.startswith(carpeta + os.sep):
+                return tipo
+    return ''
 
 
 def raiz_clon():
@@ -360,13 +367,19 @@ def main():
         corte = SKILL.find(AGY)
         if SKILL[corte + len(AGY):].split(os.sep)[0] != PLUGIN or not raiz_clon():
             return antigravity()
-    if sincronizado():
-        # Borrarla no sirve: Claude Code la vuelve a bajar cada vez que arranca.
+    # Borrar una copia sincronizada no sirve: Claude Code la vuelve a bajar cada vez que arranca.
+    sincronizada = sincronizado()
+    if sincronizada == 'plugins':
         return ('AVISO: Esta copia del skill ({}) viene de claude.ai (Settings → Plugins) y no se '
                 'pone al día con el marketplace. No borres la carpeta, que vuelve a aparecer: sácala '
                 'en claude.ai, abriendo edugami-review-agent en Settings → Plugins y eligiendo '
-                'Remove. Si no lo tienes instalado en Claude Code, instálalo como dice {}.'
+                'Remove en su menú. Si no lo tienes instalado en Claude Code, instálalo como dice {}.'
                 .format(SKILL, README))
+    if sincronizada == 'skills':
+        return ('AVISO: Esta copia del skill ({}) es un archivo que subiste a claude.ai (Customize → '
+                'Skills), y no se pone al día nunca. No borres la carpeta, que vuelve a aparecer: '
+                'apágalo o bórralo en claude.ai, en Customize → Skills. Si no lo tienes instalado en '
+                'Claude Code, instálalo como dice {}.'.format(SKILL, README))
     corte = SKILL.find(CACHE)
     if corte == -1:
         raiz = extension_gemini()
