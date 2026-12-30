@@ -216,11 +216,12 @@ día el repositorio del plugin empezó de cero. Antes de seguir, en la Terminal:
   de [ChatGPT y Codex](#chatgpt-y-codex-openai) desde el paso 1.
 - **OpenCode:** pega estas dos líneas juntas. Ponen tu copia igual a la de GitHub y borran lo
   que hayas cambiado dentro de `~/.edugami/plugin-edugami`: si cambiaste algo ahí, pídele ayuda
-  a alguien del equipo antes.
+  a alguien del equipo antes. Si sale un error, revisa tu conexión a internet y vuelve a
+  pegarlas; si sigue, pídele ayuda a alguien del equipo.
 
 ```
-git -C ~/.edugami/plugin-edugami fetch
-git -C ~/.edugami/plugin-edugami reset --hard '@{upstream}'
+git -C ~/.edugami/plugin-edugami fetch &&
+  git -C ~/.edugami/plugin-edugami reset --hard '@{upstream}'
 ```
 
 <div class="salto"></div>
@@ -255,7 +256,8 @@ número de versión, por ejemplo `2.1.357 (Claude Code)`.
 
 Por último, pega este bloque completo, una sola vez. Claude Code empieza por defecto en modo
 **Auto**, en el que decide solo qué comandos correr sin preguntarte. Esto hace que empiece en modo
-**Manual**, que te pide permiso antes de cada comando (en la Terminal y en la app):
+**Manual**, que te pide permiso antes de cada comando que no hayas aprobado para siempre (en la
+Terminal y en la app):
 
 ```
 python3 - <<'FIN'
@@ -352,6 +354,10 @@ Usa siempre el modo **Manual** y aprueba cada comando con **Yes**. Antes de apro
 comando como dice la [regla 3 de Seguridad](#seguridad-cinco-reglas). No elijas *Yes, and don't ask again…* ni
 *Yes, and switch to auto mode*, y no uses los modos **Auto** ni **Bypass permissions**, ni
 `--dangerously-skip-permissions`.
+
+Si alguna vez elegiste *Yes, and don't ask again…*, Claude ya no te pregunta por esos comandos,
+aunque estés en Manual. Para revisarlo, abre Claude Code en la Terminal como en el paso 5,
+escribe `/permissions` y, en la pestaña **Allow**, borra las reglas que empiecen con `Bash`.
 
 ### Para actualizar a mano
 
@@ -452,8 +458,6 @@ codex plugin marketplace upgrade edugami
 Si Codex responde que no conoce `plugin add`, tienes una versión vieja: vuelve a correr el
 comando de instalación del paso 1. Si te pregunta *Uninstall the existing … Codex now?*, responde
 `y`, y a *Start Codex now?* responde `n`. Después abre una Terminal nueva.
-
-<div class="salto"></div>
 
 ## Antigravity (Google)
 
@@ -660,8 +664,10 @@ EOF
 ```
 
 Así te pregunta antes de cada comando, antes de abrir una página web y antes de tocar archivos
-fuera de tu carpeta Edugami. Sirve en OpenCode 1 y en OpenCode 2. Si el archivo ya existía,
-agrégale esas tres reglas de `"permission"` (o pídele ayuda a alguien del equipo).
+fuera de tu carpeta Edugami. Sirve en OpenCode 1 y en OpenCode 2. Si el archivo ya existía, no
+lo cambies tú: pídele ayuda a alguien del equipo. Hay que agregarle estas tres reglas y, si ya
+tiene otras que dejan pasar comandos sin preguntar (por ejemplo, una sección `permissions`),
+cambiarlas a `ask`, porque esas mandan.
 
 Cuando OpenCode te pida permiso, lee el comando como dice la [regla 3 de Seguridad](#seguridad-cinco-reglas) y elige
 **Allow once**. Si te pide tocar archivos fuera de tu carpeta, apruébalo solo si están en

@@ -20,9 +20,10 @@ copia no se pone al día sola:
 - Claude Code: `claude plugin marketplace remove edugami` y después instálalo y activa la
   actualización automática como dice abajo.
 - Codex: `codex plugin marketplace remove edugami` y después instálalo como dice abajo.
-- OpenCode: `git -C ~/.edugami/plugin-edugami fetch` y
-  `git -C ~/.edugami/plugin-edugami reset --hard '@{upstream}'` (si tienes cambios tuyos en esa
-  carpeta, guárdalos antes), y abre una sesión nueva. El enlace al skill sigue sirviendo.
+- OpenCode: `git -C ~/.edugami/plugin-edugami fetch &&
+  git -C ~/.edugami/plugin-edugami reset --hard '@{upstream}'` (si tienes cambios tuyos en esa
+  carpeta, guárdalos antes; si el `fetch` falla, no sigas), y abre una sesión nueva. El enlace al
+  skill sigue sirviendo.
 
 ### Claude Code
 
@@ -45,7 +46,11 @@ clasificador aprueba los comandos sin preguntarte. Pon `"permissions": {"default
 en `~/.claude/settings.json` (la [guía](docs/instalar.md#paso-1-instala-claude-code) trae un bloque
 que lo agrega sin tocar el resto) o abre Claude Code con `--permission-mode manual`. Aprueba con
 *Yes*, no con *Yes, and don't ask again…*, y lee cada comando como dice la
-[regla 3 de la guía](docs/instalar.md#seguridad-cinco-reglas).
+[regla 3 de la guía](docs/instalar.md#seguridad-cinco-reglas). El modo Manual no anula lo que ya
+aprobaste para siempre: *Yes, and don't ask again…* guarda una regla `allow` en
+`.claude/settings.local.json` de la carpeta, y las de `~/.claude/settings.json` también valen.
+Revísalas con `/permissions` (pestaña **Allow**) y saca las de `Bash` que dejen pasar `curl` o
+`python3`.
 
 No lo agregues también desde claude.ai (*Settings → Plugins*): esa copia llega a Claude Code
 aparte, en `~/.claude/plugins/synced/`, y no se pone al día con lo de arriba. Si es la única que
@@ -124,6 +129,9 @@ Con solo `bash`, el agente igual podría leer `~/.zshrc` y mandarlo con una peti
 preguntarte: OpenCode 2 deja leer fuera del proyecto, y los dos dejan pedir páginas. Esta es la
 forma de OpenCode 1, y OpenCode 2 la sigue leyendo (la traduce a sus reglas `shell`, `webfetch` y
 `external_directory`). La forma nueva, `permissions`, en cambio, hace que OpenCode 1 no arranque.
+Si tu archivo ya tiene una sección `permissions` o agentes propios con reglas que permiten
+`shell`, `webfetch` o `external_directory`, esas mandan sobre estas: cámbialas a `ask`. Para ver
+las reglas que quedan, `opencode debug agents` en la 2 o `opencode debug agent build` en la 1.
 
 Cuando el agente pida permiso, lee el comando como dice la
 [regla 3 de la guía](docs/instalar.md#seguridad-cinco-reglas). Para archivos fuera del proyecto,
