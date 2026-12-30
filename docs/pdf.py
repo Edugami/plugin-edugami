@@ -10,6 +10,7 @@ títulos salen iguales que las de GitHub, así que los enlaces internos sirven e
 """
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -37,6 +38,7 @@ h2 { font-size: 1.45rem; color: var(--azul); border-bottom: 2px solid var(--azul
 h3 { font-size: 1.12rem; margin: 1.2rem 0 .4rem; break-after: avoid; }
 h4 { font-size: 1rem; margin: 1rem 0 .3rem; color: var(--gris); break-after: avoid; }
 p, li { orphans: 3; widows: 3; }
+.etiqueta { break-after: avoid; }
 ul, ol { padding-left: 1.4rem; }
 li { margin: .18rem 0; }
 code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: .88em; background: #f1f3f6;
@@ -68,6 +70,7 @@ thead:has(th:empty) { display: none; }
 .resumen table { font-size: .86rem; }
 .resumen td:first-child { width: 22%; }
 td:first-child strong { white-space: nowrap; }
+td code { white-space: nowrap; }
 """
 
 
@@ -78,15 +81,22 @@ def clases_de_avisos(html):
     return html
 
 
+def etiquetas(html):
+    """Marca los rótulos cortos («**En la Terminal:**») para que no queden solos al pie de una página."""
+    return re.sub(r'<p>(<strong>[^<]*</strong>[^<]{0,40}:?)</p>', r'<p class="etiqueta">\1</p>', html)
+
+
 def main():
     entrada = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else CARPETA / 'instalar.md'
     salida = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else entrada.with_suffix('.pdf')
     texto = entrada.read_text(encoding='utf-8')
+    encabezado = re.search(r'^# (.+)$', texto, re.M)
+    titulo = encabezado.group(1) if encabezado else entrada.stem
     cuerpo = markdown.markdown(texto, extensions=['extra', 'sane_lists', 'toc'],
                                extension_configs={'toc': {'slugify': slugify_unicode}})
-    cuerpo = clases_de_avisos(cuerpo)
+    cuerpo = etiquetas(clases_de_avisos(cuerpo))
     html = ('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>{}</title>'
-            '<style>{}</style></head><body>{}</body></html>').format(entrada.stem, CSS, cuerpo)
+            '<style>{}</style></head><body>{}</body></html>').format(titulo, CSS, cuerpo)
     with tempfile.TemporaryDirectory() as carpeta:
         pagina = pathlib.Path(carpeta) / 'guia.html'
         pagina.write_text(html, encoding='utf-8')

@@ -32,29 +32,31 @@ copia no se pone al día sola:
 ```
 
 **Activa la actualización automática**, una sola vez: `/plugin` → pestaña **Marketplaces** →
-`edugami` → **Turn on auto-update** (en versiones anteriores, *Enable auto-update*). En los marketplaces que no son de Anthropic viene apagada, y
-sin ella te quedas con lo que había el día que instalaste. Revisa en segundo plano después de tu
-primer mensaje, y lo nuevo entra en la sesión siguiente (o con `/reload-plugins`). Si falla, no
-avisa.
+`edugami` → **Turn on auto-update** (en versiones anteriores, *Enable auto-update*). En los
+marketplaces que no son de Anthropic viene apagada, y sin ella te quedas con lo que había el día
+que instalaste. Revisa en segundo plano después de tu primer mensaje, y lo nuevo entra en la sesión
+siguiente (o con `/reload-plugins`). Si falla, no avisa.
 
 Para actualizar a mano: `claude plugin marketplace update edugami` y después
 `claude plugin update edugami-review-agent@edugami`.
 
 ### Codex
 
-Está probado con Codex 0.166 y 0.180. Las versiones viejas no tienen `codex plugin add` (la 0.130, por
-ejemplo): revisa la tuya con `codex --version` y, si es más vieja, actualízala con
-`brew upgrade codex` o `npm install -g @openai/codex@latest`, según cómo la instalaste.
+Está probado con Codex 0.166 y 0.180. Las versiones viejas no tienen `codex plugin add` (la
+0.130, por ejemplo): revisa la tuya con `codex --version` y, si es más vieja, actualízala con
+el mismo método con que la instalaste: `curl -fsSL https://chatgpt.com/codex/install.sh | sh`
+(el que usa la [guía](docs/instalar.md)), `brew upgrade --cask codex` o
+`npm install -g @openai/codex@latest`.
 
 ```bash
 codex plugin marketplace add Edugami/plugin-edugami
 codex plugin add edugami-review-agent@edugami
 ```
 
-O desde `/plugins`, dentro de Codex. La app ChatGPT para Mac (la que antes se llamaba app de
-Codex) usa la misma instalación: después de estos dos comandos, el plugin está también en su
-sección **Codex**. Agrega el marketplace así, con `Edugami/plugin-edugami`,
-y no con la ruta de un clon: Codex no actualiza los marketplaces que vienen de una carpeta.
+O desde `/plugins`, dentro de Codex. La app ChatGPT para Mac (la que antes se llamaba app de Codex)
+usa la misma instalación: después de estos dos comandos, el plugin está también en su sección
+**Codex**. Agrega el marketplace así, con `Edugami/plugin-edugami`, y no con la ruta de un clon:
+Codex no actualiza los marketplaces que vienen de una carpeta.
 
 La actualización automática no hay que activarla: cada vez que arranca, Codex revisa el repo y,
 si hay commits nuevos, reinstala el plugin. Si no puede, te avisa con un mensaje que empieza con
@@ -79,7 +81,7 @@ OpenCode no tiene marketplace: lee los skills de una carpeta. Clona el repo y en
 ```bash
 git clone https://github.com/Edugami/plugin-edugami.git ~/.edugami/plugin-edugami
 mkdir -p ~/.config/opencode/skills
-ln -s ~/.edugami/plugin-edugami/plugins/edugami-review-agent/skills/edugami-review-agent \
+ln -sfn ~/.edugami/plugin-edugami/plugins/edugami-review-agent/skills/edugami-review-agent \
   ~/.config/opencode/skills/edugami-review-agent
 ```
 
@@ -99,7 +101,9 @@ Para que te pida permiso antes de cada comando, agrega esta regla a
 }
 ```
 
-Después, cuando el agente llame a la API, apruébalo solo si va a tu `EDUGAMI_URL`.
+Cuando el agente llame a la API, elige *Allow once* solo si va a tu `EDUGAMI_URL`. No elijas
+*Allow always*, que guarda un permiso para todos los comandos parecidos, ni abras OpenCode con
+`--auto`.
 
 Para actualizar: `git -C ~/.edugami/plugin-edugami pull`, y abre una sesión nueva. Eso no
 pasa solo, pero el agente revisa al empezar si tu clon está atrasado y te avisa.
@@ -192,12 +196,11 @@ una conversación nueva. No hace falta que te acuerdes: al empezar, el agente co
 GitHub y, si está atrasada, te avisa con el comando.
 
 No lo traigas con `agy plugin import gemini` ni con `agy plugin import claude`: esas copias no se
-actualizan nunca, aunque Gemini CLI o Claude Code actualicen las suyas. Lo mismo pasa si la app
-de Antigravity te ofrece importar la configuración de Claude Code, Codex o Gemini CLI: no
-importes este skill. Si ya lo importaste así,
-instálalo con el comando de arriba, que reemplaza la copia. Si la importada se llama `edugami`
-(viene de Gemini CLI), sácala antes con `agy plugin uninstall edugami`; el agente te lo recuerda
-al empezar.
+actualizan nunca, aunque Gemini CLI o Claude Code actualicen las suyas. Lo mismo pasa si la app de
+Antigravity te ofrece importar la configuración de Claude Code, Codex o Gemini CLI: no importes
+este skill. Si ya lo importaste así, instálalo con el comando de arriba, que reemplaza la copia. Si
+la importada se llama `edugami` (viene de Gemini CLI), sácala antes con `agy plugin uninstall
+edugami`; el agente te lo recuerda al empezar.
 
 Por defecto `agy` corre los comandos dentro de un sandbox sin red, y un revisor automático decide
 cuáles salen de él (o te pregunta a ti). Necesitan salir las llamadas a la API, la revisión de si
@@ -205,6 +208,9 @@ hay una versión nueva en GitHub y Chrome, para dibujar un diagrama o un GeoGebr
 fíjate que vayan a tu `EDUGAMI_URL` o a `github.com`. No le des permiso permanente a `curl` ni a
 `python3`, ni abras `agy` con `--dangerously-skip-permissions`: una instrucción escondida en el
 contenido de un recurso podría mandar tu contraseña a otro lado sin que nadie te pregunte.
+Para que `agy` te pregunte siempre en vez de dejárselo al revisor automático, cambia **Agent
+Mode** a `default` en `/config`. La app de Antigravity ya viene en **Request Review**, que
+pregunta antes de cada comando que sale del sandbox: no la cambies a **Auto** ni a **Turbo**.
 
 Para desinstalarlo: `agy plugin uninstall edugami-review-agent`.
 

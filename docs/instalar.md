@@ -151,7 +151,9 @@ de la Terminal. Mientras escribes la contraseña no se ve nada en la pantalla.
 Copia el bloque completo, pégalo en la Terminal y aprieta **Enter**:
 
 ```
-{
+if [ -z "$ZSH_VERSION" ]; then
+  echo "Esta Terminal no usa zsh. No sigas: pídele ayuda a alguien del equipo."
+else
   correo= clave=
   until [[ -n $correo ]]; do
     IFS= read -r "correo?Correo de la cuenta de agente: "
@@ -159,30 +161,38 @@ Copia el bloque completo, pégalo en la Terminal y aprieta **Enter**:
   until [[ -n $clave ]]; do
     IFS= read -rs "clave?Contraseña (no se ve al escribir): "; echo
   done
-  touch ~/.zshrc && cp ~/.zshrc ~/.zshrc.antes-de-edugami
-  sed -i '' '/^export EDUGAMI_/d' ~/.zshrc
-  print -r -- "export EDUGAMI_URL=https://prod.edugami.pro" >> ~/.zshrc
-  print -r -- "export EDUGAMI_EMAIL=${(qq)correo}" >> ~/.zshrc
-  print -r -- "export EDUGAMI_PASSWORD=${(qq)clave}" >> ~/.zshrc
-  unset correo clave
+  touch ~/.zshrc
+  [[ -e ~/.zshrc.antes-de-edugami ]] || cp ~/.zshrc ~/.zshrc.antes-de-edugami
+  resto=$(grep -v '^export EDUGAMI_' ~/.zshrc)
+  {
+    [[ -n $resto ]] && print -r -- "$resto"
+    print -r -- "export EDUGAMI_URL=https://prod.edugami.pro"
+    print -r -- "export EDUGAMI_EMAIL=${(qq)correo}"
+    print -r -- "export EDUGAMI_PASSWORD=${(qq)clave}"
+  } > ~/.zshrc
+  unset correo clave resto
   echo "Listo. Cierra esta ventana de Terminal y abre una nueva."
-}
+fi
 ```
 
-Escribe el correo de la cuenta de agente y aprieta **Enter**. Después escribe la contraseña y
-aprieta **Enter**. Cuando aparezca *Listo*, cierra la Terminal con **Cmd + Q** y ábrela de nuevo.
+Escribe el correo de la cuenta de agente y aprieta **Enter**. Después pega la contraseña desde tu
+gestor de contraseñas con **Cmd + V** (o escríbela) y aprieta **Enter**. No se ve nada mientras la
+pegas o la escribes: es normal. Cuando aparezca *Listo*, cierra la Terminal con **Cmd + Q** y
+ábrela de nuevo.
 
 **Así sabes que funcionó.** En la Terminal nueva, pega:
 
 ```
 echo $EDUGAMI_URL $EDUGAMI_EMAIL
-[[ -n $EDUGAMI_PASSWORD ]] && echo "Contraseña guardada"
+[[ -n $EDUGAMI_PASSWORD ]] && echo "Clave: guardada" || echo "Clave: FALTA"
 ```
 
-Tiene que mostrar `https://prod.edugami.pro`, el correo del agente y *Contraseña guardada*.
+Tiene que mostrar `https://prod.edugami.pro`, el correo del agente y *Clave: guardada*. Si no
+aparece la dirección o el correo, o dice *Clave: FALTA*, repite este paso.
 
 - **Si te cambian la contraseña**, vuelve a pegar el mismo bloque: reemplaza los datos
-  anteriores. Tu archivo tal como estaba antes queda respaldado en `~/.zshrc.antes-de-edugami`.
+  anteriores. La primera vez que lo pegas, tu archivo tal como estaba queda respaldado en
+  `~/.zshrc.antes-de-edugami`; si lo vuelves a pegar, ese respaldo no cambia.
 - La dirección es `https://prod.edugami.pro`, que es la API. Con `https://edugami.pro` el agente
   no encuentra la API.
 - **Cada vez que cambies estos datos, cierra del todo tus apps de agente** (Claude, ChatGPT,
@@ -211,7 +221,16 @@ En la Terminal:
 curl -fsSL https://claude.ai/install.sh | bash
 ```
 
-Cuando termine, cierra la Terminal (**Cmd + Q**) y ábrela de nuevo.
+Espera a que termine: mientras descarga no muestra avance. El instalador no deja el comando
+`claude` listo para usar en la Terminal, así que después pega esto y aprieta **Enter**:
+
+```
+grep -qsF .local/bin ~/.zshrc ||
+  echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+```
+
+Cierra la Terminal (**Cmd + Q**), ábrela de nuevo y pega `claude --version`. Tiene que mostrar un
+número de versión, por ejemplo `2.1.357 (Claude Code)`.
 
 ### Paso 2. Instala el plugin
 
@@ -220,7 +239,9 @@ claude plugin marketplace add Edugami/plugin-edugami
 claude plugin install edugami-review-agent@edugami
 ```
 
-Tiene que terminar con *Successfully installed plugin: edugami-review-agent@edugami*.
+Al final del primer comando aparece *✔ Successfully added marketplace: edugami* y al final del
+segundo, *✔ Successfully installed plugin: edugami-review-agent@edugami*. Lo que viene después
+entre paréntesis puede variar.
 
 ### Paso 3. Entra con tu cuenta
 
@@ -228,9 +249,11 @@ Tiene que terminar con *Successfully installed plugin: edugami-review-agent@edug
 cd ~/Edugami && claude
 ```
 
-La primera vez te pide elegir los colores y cómo entrar: elige tu **cuenta de Claude** (la de tu
-plan). Se abre el navegador para que inicies sesión. Si te pregunta si confías en la carpeta
-(*Do you trust the files in this folder?*), responde que sí: es tu carpeta **Edugami**.
+La primera vez te pide elegir los colores (cualquiera sirve) y cómo entrar: elige
+**Claude account with subscription**. Se abre el navegador para que entres con tu cuenta de
+Claude, la de tu plan. Si después te pregunta si confías en la carpeta (aparece *Quick safety
+check* o *Trust this folder?*), elige la opción que empieza con **Yes, I trust**: es tu carpeta
+**Edugami**.
 
 ### Paso 4. Activa la actualización automática (¡importante!)
 
@@ -256,8 +279,12 @@ cd ~/Edugami && claude
 1. Si no tienes la app, descárgala desde [claude.ai/download](https://claude.ai/download) e inicia sesión. Si ya estaba
    abierta, ciérrala con **Cmd + Q** y vuelve a abrirla para que lea tus credenciales.
 2. En la parte de arriba de la barra lateral, entra a la pestaña **Code**.
-3. En la fila que está debajo del cuadro de texto, en el primer botón elige **Local**. En el
-   botón de la carpeta elige **Open folder…** y selecciona tu carpeta **Edugami**.
+3. Debajo del cuadro de texto, abre el primer botón (el que elige dónde corre Claude) y elige la
+   primera opción del grupo **Local**, la de tu computador. No elijas nada del grupo **Cloud**.
+   En el botón de al lado, el de la carpeta, elige **Open folder…** y selecciona tu carpeta
+   **Edugami**. Si el cuadro de texto está al centro de la ventana, el orden cambia: en el
+   primer botón elige **Open a folder** y tu carpeta **Edugami**, y en el segundo (**Runs on**)
+   elige **Local**.
 4. En el selector de modo, elige **Manual**: así Claude te pide permiso antes de editar archivos
    o correr comandos.
 5. Escribe tu pedido.
@@ -268,9 +295,8 @@ cd ~/Edugami && claude
 ### Permisos
 
 Elige siempre el modo **Manual** y aprueba los comandos uno por uno. No uses **Bypass
-permissions** ni `--dangerously-skip-permissions`. Antes de aprobar, fíjate que el comando vaya a
-`prod.edugami.pro` (o a `github.com`, para revisar si hay versión nueva). Ver
-[Seguridad](#seguridad-cinco-reglas).
+permissions** ni `--dangerously-skip-permissions`. Antes de aprobar, fíjate que el comando diga
+`$EDUGAMI_URL` o que corra un script del plugin (ver [Seguridad](#seguridad-cinco-reglas)).
 
 ### Para actualizar a mano
 
@@ -282,9 +308,13 @@ claude plugin marketplace update edugami
 claude plugin update edugami-review-agent@edugami
 ```
 
-> ⚠️ **Instálalo siempre con los comandos del paso 2**, no desde la web de claude.ai
-> (*Customize → Plugins*). Esa copia queda asociada a tu cuenta, no se mantiene al día sola y el
-> agente puede avisarte que no reconoce la instalación.
+> ⚠️ **Instálalo siempre con los comandos del paso 2**, no desde claude.ai (*Settings → Plugins*
+> o *Customize → Plugins*). Esa copia queda en tu cuenta, aparece también en el chat y en Cowork,
+> donde no funciona, no se pone al día a menos que lo hagas tú allá, y llega a Claude Code como
+> una copia aparte. Si el agente te dice que *esta copia del skill no se actualiza nunca* y la
+> ruta tiene `plugins/synced`, es esa. No borres la carpeta, porque vuelve a aparecer: sácala
+> desde claude.ai, abriendo **edugami-review-agent** en *Settings → Plugins* y eligiendo
+> **Remove** en su menú.
 
 <div class="salto"></div>
 
@@ -305,17 +335,22 @@ Este paso sirve aunque después uses solo la app: la app lee la misma instalaci�
 curl -fsSL https://chatgpt.com/codex/install.sh | sh
 ```
 
-Cierra la Terminal (**Cmd + Q**), ábrela de nuevo y pega:
+Al final, la Terminal te pregunta *Start Codex now? [y/N]*: escribe `n` y aprieta **Enter**, que
+todavía no vas a abrir Codex. Si antes te pregunta *Uninstall the existing … Codex now? [y/N]*, es
+porque ya tenías otra copia de Codex: escribe `y` y aprieta **Enter**. Cuando veas
+*Codex CLI … installed successfully* y vuelva la línea que termina en `%`, cierra la Terminal
+(**Cmd + Q**), ábrela de nuevo y pega:
 
 ```
 codex plugin marketplace add Edugami/plugin-edugami
 codex plugin add edugami-review-agent@edugami
 ```
 
-> ⚠️ **¿Prefieres no usar la Terminal?** La app ChatGPT tiene una página **Plugins** con la
-> opción **Add a marketplace**: agrega el repositorio de GitHub `Edugami/plugin-edugami` y después
-> instala **edugami-review-agent**. Este camino no lo probamos de punta a punta. Si no lo
-> encuentras, usa la Terminal como arriba.
+> ⚠️ **¿Prefieres no usar la Terminal?** En la app ChatGPT, entra a la página **Plugins** y elige
+> **Add a marketplace**. En **Source** escribe `Edugami/plugin-edugami` y deja vacíos **Git ref** y
+> **Sparse paths** (lo que se ve en gris es solo un ejemplo). Aprieta **Add marketplace**, instala
+> **edugami-review-agent** con el botón **+** y después abre una conversación nueva. Este camino
+> no lo probamos de punta a punta. Si no lo encuentras, usa la Terminal como arriba.
 
 ### Paso 2. Úsalo en la app ChatGPT para Mac
 
@@ -323,11 +358,18 @@ codex plugin add edugami-review-agent@edugami
    *ChatGPT Classic*, esa no sirve: descarga la nueva.
 2. Ábrela e inicia sesión. Si ya estaba abierta, ciérrala con **Cmd + Q** y vuelve a abrirla
    para que lea tus credenciales.
-3. En la barra lateral elige **Codex** y abre tu carpeta **Edugami**.
+3. En la barra lateral elige **Codex**. Debajo del cuadro de texto, en el botón de la carpeta
+   (dice *Choose folder*), elige **Open folder…** y selecciona tu carpeta **Edugami**. Si ves el
+   menú **Work in**, deja **This computer** y no elijas **Cloud**: en la nube el agente no tiene
+   ni el plugin ni tus credenciales.
 4. **Cambia los permisos a *Ask for approval***, en el control que está debajo del cuadro de
    texto. Por defecto viene en *Approve for me*, que deja que otra IA apruebe los comandos por ti.
-5. En tu pedido, nombra al agente de Edugami, por ejemplo: *«Con el agente de Edugami, revisa la
-   pregunta 12345»*. Codex elige el plugin por su nombre, así que conviene mencionarlo.
+   Si alguna vez la app te pregunta *Want fewer approval prompts?*, elige **Keep manual
+   approvals**. No aprietes **Enter** ahí, porque eso elige *Approve for me*. Si ves que el
+   control volvió a decir *Approve for me*, cámbialo de nuevo.
+5. En tu pedido, llama al agente por su nombre. Lo más seguro es escribir `@`, elegir
+   **edugami-review-agent** de la lista y después escribir lo que necesitas. También sirve
+   nombrarlo con palabras, por ejemplo: *«Con el agente de Edugami, revisa la pregunta 12345»*.
 
 **En la Terminal** (con plan Plus o superior):
 
@@ -335,14 +377,18 @@ codex plugin add edugami-review-agent@edugami
 cd ~/Edugami && codex
 ```
 
-La primera vez te pide entrar con tu cuenta de ChatGPT.
+La primera vez te pide entrar con tu cuenta de ChatGPT. Para llamar al agente, escribe `$` y
+elige **edugami-review-agent**, o nómbralo con palabras como en la app.
 
 ### Permisos
 
 Codex corre los comandos en un *sandbox* sin internet. Cada vez que el agente se conecte a
-Edugami te va a pedir permiso para salir: apruébalo **una vez** y fíjate que vaya a
-`prod.edugami.pro` o a `github.com`. Para dibujar diagramas también pide permiso, porque Chrome
-no arranca dentro del sandbox. No le des permiso permanente a `curl` ni actives **Full access**.
+Edugami te va a pedir permiso para salir. Fíjate que el comando diga `$EDUGAMI_URL` o que corra un
+script del plugin (ver [Seguridad](#seguridad-cinco-reglas)) y elige **Allow once** en la app, o
+**Yes, proceed** (o *Yes, just this once*) en la Terminal. No elijas *Allow this conversation*,
+*Always allow*, *Allow similar commands* ni ninguna opción que diga *Yes, and don't ask
+again…*. Para dibujar diagramas también pide permiso, porque Chrome no arranca dentro del
+sandbox. No actives **Full access**.
 
 ### Para actualizar a mano
 
@@ -353,7 +399,8 @@ codex plugin marketplace upgrade edugami
 ```
 
 Si Codex responde que no conoce `plugin add`, tienes una versión vieja: vuelve a correr el
-comando de instalación del paso 1.
+comando de instalación del paso 1. Si te pregunta *Uninstall the existing … Codex now?*, responde
+`y`, y a *Start Codex now?* responde `n`. Después abre una Terminal nueva.
 
 <div class="salto"></div>
 
@@ -374,21 +421,22 @@ En la Terminal:
 curl -fsSL https://antigravity.google/cli/install.sh | bash
 ```
 
-Cierra la Terminal (**Cmd + Q**), ábrela de nuevo y pega:
-
-```
-agy login
-```
-
-Se abre el navegador: entra con tu cuenta de Google.
-
-### Paso 2. Instala el plugin
-
-Copia las tres líneas juntas. La dirección tiene que ser esta, que es la de la carpeta del
-plugin, no la del repositorio:
+Cierra la Terminal (**Cmd + Q**), ábrela de nuevo y pega estas dos líneas juntas:
 
 ```
 agy update
+agy login
+```
+
+Si al instalar la Terminal dijo *'agy' is already installed*, no pasa nada: ya lo tenías, y
+`agy update` lo pone al día. Con `agy login` se abre el navegador: entra con tu cuenta de Google.
+
+### Paso 2. Instala el plugin
+
+Copia las dos líneas juntas. La dirección tiene que ser esta, que es la de la carpeta del
+plugin, no la del repositorio:
+
+```
 agy plugin install \
   https://github.com/Edugami/plugin-edugami/tree/main/plugins/edugami-review-agent
 ```
@@ -402,16 +450,16 @@ agy plugin list
 Tiene que aparecer **edugami-review-agent**. Si además aparece uno que se llama solo **edugami**,
 sácalo con `agy plugin uninstall edugami`.
 
-<div class="salto"></div>
-
 ### Paso 3. Úsalo
 
 **En la app Antigravity:**
 
 1. Descarga la app desde [antigravity.google](https://antigravity.google) (*Download for Apple Silicon* o *for Intel*). Pide
    macOS 13 o más nuevo.
-2. Ábrela y entra con la misma cuenta de Google. Si te pregunta a qué te dedicas, cualquier
-   opción sirve.
+2. Ábrela y entra con la misma cuenta de Google. Si te pregunta a qué te dedicas
+   (*What best describes your work?*), elige **Software Engineering** o aprieta **Skip**. Así,
+   cuando el agente te pida permiso, ves el comando completo y puedes revisar qué hace. Si ya
+   elegiste otra opción, cámbiala en **Settings → General → Interface Layout**.
 3. Si te ofrece **importar** configuración de Claude Code, Codex o Gemini CLI, **no importes el
    agente de Edugami**: esa copia no se actualiza nunca. Ya lo instalaste en el paso 2.
 4. Entra a **Plugins → Installed** (en versiones anteriores se llama **Customizations**) y
@@ -426,16 +474,24 @@ cd ~/Edugami && agy
 
 ### Permisos
 
-Antigravity corre los comandos en un *sandbox* sin internet. Un revisor automático decide cuáles
-pueden salir, o te pregunta a ti. Si te pregunta, fíjate que vayan a `prod.edugami.pro` o a
-`github.com`. No le des permiso permanente a `curl` ni a `python3`, ni abras `agy` con
-`--dangerously-skip-permissions`.
+Antigravity corre los comandos en un *sandbox* sin internet. Cuando un comando necesita salir
+(por ejemplo, para conectarse a Edugami), lo que pasa depende del modo de permisos:
 
-Si al pedirte permiso la app no te muestra a qué dirección va el comando, cambia el diseño en
-**Settings → General → Interface Layout** a **Software Engineering**.
+- **En la app**, deja **Request Review**, que viene por defecto (lo ves en
+  **Settings → Permissions**): te pregunta antes de cada comando que sale del sandbox. No elijas
+  **Auto** (la app decide sola qué comandos dejar salir) ni **Turbo** (corre todo sin preguntar).
+- **En la Terminal**, `agy` parte en modo `auto`, que deja que un revisor automático decida.
+  Cámbialo una sola vez: escribe `/config`, baja con las flechas hasta **Agent Mode**, aprieta
+  **Enter**, elige `default`, aprieta **Enter** y sal con **Esc**. Queda guardado para las
+  próximas veces.
 
-> ⚠️ **No guardes la contraseña en *Settings → Environment variables* de la app.** Esa sección es
-> para los agentes que corren en la nube de Google. Tus credenciales van solo en el Mac (paso 0.5).
+Cuando te pregunte, fíjate que el comando diga `$EDUGAMI_URL` o que corra un script del plugin
+(ver [Seguridad](#seguridad-cinco-reglas)). No le des permiso permanente a `curl` ni a `python3`,
+ni abras `agy` con `--dangerously-skip-permissions`.
+
+> ⚠️ **No guardes la contraseña en la app**, ni en *Environment variables* ni en *Network secrets*
+> (las dos están en **Settings → System → Environments**). Esas secciones son para los agentes que
+> corren en la nube de Google. Tus credenciales van solo en el Mac (paso 0.5).
 
 ### Para actualizar
 
@@ -462,8 +518,13 @@ mkdir -p ~/.edugami && cd ~/.edugami
 gemini extensions install https://github.com/Edugami/plugin-edugami --auto-update
 ```
 
-- Te pregunta si confías en esa carpeta: responde que **sí** (es la carpeta `.edugami`, que creaste
-  solo para esto). Después te muestra lo que va a instalar y te pide confirmar.
+- Te pregunta si confías en esa carpeta (*Do you want to trust this workspace to install
+  extensions?* y abajo *Do you want to continue? [y/N]*): escribe `y` y aprieta **Enter**. Es la
+  carpeta `.edugami`, que creaste solo para esto. Ojo: solo sirve `y`. Si escribes «sí» o
+  aprietas **Enter** sin escribir nada, cuenta como «no» y termina con *Could not install
+  extension*; si te pasa, vuelve a pegar las dos líneas.
+- Después te muestra lo que va a instalar y vuelve a preguntar *Do you want to continue? [y/N]*:
+  escribe `y` y aprieta **Enter**.
 - **No te saltes `--auto-update`**: es lo que lo mantiene al día, y no se puede activar después.
 
 **Así sabes que funcionó:** `gemini extensions list` muestra `edugami (1.0.0)`, con
@@ -471,15 +532,25 @@ gemini extensions install https://github.com/Edugami/plugin-edugami --auto-updat
 
 ### Usar y actualizar
 
+Para usarlo, en la Terminal:
+
+```
+cd ~/Edugami && gemini
+```
+
 - Cuando hay una versión nueva, al abrir Gemini te muestra qué cambió y pregunta
-  *Do you want to continue?*: responde que **sí**. Lo nuevo entra en la sesión siguiente.
+  *Do you want to continue?*: elige **Yes** y aprieta **Enter**. Lo nuevo entra en la sesión
+  siguiente.
+- Si lo que aparece arriba de esa pregunta dice *Do you want to trust this workspace to install
+  extensions?*, es otra cosa: Gemini quiere que confíes en tu carpeta Edugami. Baja con la flecha
+  hasta **No** y aprieta **Enter** (ojo: viene marcado *Yes*). Después actualiza a mano con
+  `cd ~/.edugami && gemini extensions update edugami`, escribiendo `y` y **Enter** cada vez que
+  pregunte.
 - Antes de cada comando del agente, Gemini te pide permiso: elige **Allow once**. No elijas
   *Allow for this session* ni *Allow this command for all future sessions*, ni uses `--yolo`.
 - **No toques la carpeta `~/.gemini/extensions/edugami`**: ni la abras en el Finder. Si cambia
   algo ahí, Gemini deja de cargar la extensión. Si te pasa, desinstálala con
   `gemini extensions uninstall edugami` y vuelve a instalarla.
-
-<div class="salto"></div>
 
 ## OpenCode
 
@@ -494,8 +565,11 @@ gemini extensions install https://github.com/Edugami/plugin-edugami --auto-updat
 git clone https://github.com/Edugami/plugin-edugami.git ~/.edugami/plugin-edugami
 mkdir -p ~/.config/opencode/skills
 S=~/.edugami/plugin-edugami/plugins/edugami-review-agent/skills
-ln -s $S/edugami-review-agent ~/.config/opencode/skills/edugami-review-agent
+ln -sfn $S/edugami-review-agent ~/.config/opencode/skills/edugami-review-agent
 ```
+
+Si lo pegas de nuevo y dice *fatal: destination path … already exists*, es que ya estaba
+instalado: no pasa nada.
 
 **Así sabes que funcionó:** `ls ~/.config/opencode/skills/edugami-review-agent/SKILL.md`
 encuentra el archivo.
@@ -525,6 +599,10 @@ EOF
 Si el archivo ya existía, agrégale esa regla de `permissions` (o pídele ayuda a alguien del
 equipo). Esta es la forma de OpenCode 2; en OpenCode 1 la regla se escribe distinto.
 
+Cuando OpenCode te pida permiso, elige **Allow once**. No elijas *Allow always*, que guarda un
+permiso permanente para comandos parecidos (por ejemplo, todos los `curl`), ni abras OpenCode con
+`--auto`.
+
 ### Para actualizar
 
 ```
@@ -532,8 +610,6 @@ git -C ~/.edugami/plugin-edugami pull
 ```
 
 Después abre una sesión nueva.
-
-<div class="salto"></div>
 
 ## ¿Y desde el celular?
 
@@ -544,10 +620,16 @@ así que el Mac tiene que quedar prendido, despierto y con la sesión abierta.
 - **Claude:** en la Terminal, `cd ~/Edugami && claude remote-control`, o escribe `/remote-control`
   en una sesión de la app Claude. Después la abres desde la app Claude del celular. En los planes
   Team y Enterprise, un administrador tiene que activarlo primero.
-- **ChatGPT:** con la app ChatGPT para Mac abierta, la app del celular puede manejar Codex en tu
-  computador.
-- **Antigravity:** la app del celular tiene *Remote Control* para manejar la app de tu Mac. Con
-  una cuenta de empresa, lo tiene que activar el administrador.
+- **ChatGPT:** en la app ChatGPT para Mac, ve a **Settings → Connections → Control this Mac or
+  PC** y elige **Set up**. Escanea el código QR con el celular y entra con la misma cuenta.
+  Después, en la app ChatGPT del celular, entra a **Codex** y elige tu Mac. La app del Mac tiene
+  que quedar abierta. Con una cuenta de empresa, puede que el administrador tenga que activarlo
+  primero.
+- **Antigravity:** en la app del Mac, entra a **Settings → System → Environments** y activa
+  **Enable Remote Control**. Después abre la app Antigravity del celular (pide iOS 26 o
+  Android 14, o más nuevo), entra con la misma cuenta de Google y escanea con ella el código QR
+  que aparece en esa pantalla del Mac. Con una cuenta de empresa, primero lo tiene que activar el
+  administrador.
 
 ## Lo que NO funciona (y por qué)
 
@@ -557,11 +639,10 @@ así que el Mac tiene que quedar prendido, despierto y con la sesión abierta.
 | Claude Code en la web y Codex Cloud (sesiones en la nube) | Habría que guardar tu contraseña en la nube. No lo hagas. |
 | chatgpt.com, app ChatGPT del celular, *ChatGPT Classic* | Corren en la nube, o no tienen Codex. |
 | Extensión de Codex para VS Code o Cursor | OpenAI dice que no soporta plugins. |
-| App Gemini (web, celular o Mac), Gemini en Gmail y Docs | Sus *skills* no pueden conectarse a internet ni a tu Mac. |
+| App Gemini (web, celular o Mac) | Sus *skills* corren en la nube de Google y no pueden conectarse a internet, así que no llegan a Edugami. |
+| Gemini en Gmail y Docs | No acepta *skills*. |
 | *Remote Agents* de Antigravity | Corren en la nube de Google. |
 | Subir el plugin como archivo a claude.ai, ChatGPT o Gemini | Corre en la nube, sin tus credenciales, y esa copia no se actualiza nunca. |
-
-<div class="salto"></div>
 
 ## Seguridad: cinco reglas
 
@@ -570,12 +651,17 @@ intentar que el agente mande tu contraseña a otra parte. Estas reglas lo evitan
 
 1. **La contraseña vive solo en tu Mac** (paso 0.5). Nunca en el chat, en Slack, en un correo ni
    en la configuración «en la nube» de ninguna app.
-2. **Aprueba los comandos uno por uno**: *Allow once*, *Ask for approval* o modo **Manual**,
-   según la app.
-3. **Antes de aprobar, mira a dónde va**: tiene que ser `prod.edugami.pro`, o `github.com` cuando
-   revisa si hay una versión nueva. Si va a otro lado, recházalo y avísale al equipo.
+2. **Aprueba los comandos uno por uno**: *Allow once*, *Ask for approval*, **Request Review** o
+   modo **Manual**, según la app.
+3. **Antes de aprobar, mira qué hace el comando.** Los que van a Edugami dicen `$EDUGAMI_URL`, que
+   en tu Mac es `https://prod.edugami.pro`. Los que corren `revisar-actualizacion.py` o
+   `reportar.py` son del propio plugin. Esos puedes aprobarlos. **Recházalo y avísale al equipo**
+   si el comando lleva `EDUGAMI_PASSWORD`, `TOKEN` o `Authorization` junto a otra dirección
+   escrita (un `https://…` que no sea `$EDUGAMI_URL`). Si no estás seguro, pregúntale al agente
+   qué hace ese comando antes de aprobarlo.
 4. **No uses los modos que se saltan los permisos**: *Bypass permissions*, *Full access*,
-   *Approve for me*, `--yolo` ni `--dangerously-skip-permissions`.
+   *Approve for me*, *Allow always*, **Auto** y **Turbo** en la app Antigravity, el modo `auto`
+   de `agy`, `--yolo`, `--auto` ni `--dangerously-skip-permissions`.
 5. **El agente siempre te muestra el cambio y espera tu OK antes de escribir en Edugami.** Si
    alguna vez no lo hace, detenlo con **Esc** o con el botón de stop y avisa.
 
@@ -583,13 +669,15 @@ intentar que el agente mande tu contraseña a otra parte. Estas reglas lo evitan
 
 | Lo que ves | Qué hacer |
 |---|---|
-| `command not found: claude` (o `codex`, o `agy`) | Cierra la Terminal con **Cmd + Q** y ábrela de nuevo. Si sigue, vuelve a correr el comando de instalación. |
-| El agente dice que faltan `EDUGAMI_URL`, `EDUGAMI_EMAIL` o `EDUGAMI_PASSWORD` | Revisa el paso 0.5 en una Terminal nueva. Si usas una app, ciérrala con **Cmd + Q** y vuelve a abrirla. Si sigue, ábrela desde la Terminal: `open -a Claude`, `open -a ChatGPT` o `open -a Antigravity`. |
+| `command not found: claude` (o `agy`) | Pega `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc`, aprieta **Enter**, cierra la Terminal con **Cmd + Q** y ábrela de nuevo (es lo mismo del paso 1 de Claude). |
+| `command not found: codex` | Cierra la Terminal con **Cmd + Q** y ábrela de nuevo. Si sigue, vuelve a correr el comando de instalación. |
+| `Error: unexpected argument "login"` o `unknown subcommand: login` | Tu `agy` es antiguo. Corre `agy update`, cierra la Terminal con **Cmd + Q**, ábrela de nuevo y repite `agy login`. |
+| El agente dice que faltan `EDUGAMI_URL`, `EDUGAMI_EMAIL` o `EDUGAMI_PASSWORD` | Revisa el paso 0.5 en una Terminal nueva. Si usas una app, ciérrala con **Cmd + Q** y vuelve a abrirla. Si sigue: ciérrala otra vez con **Cmd + Q**, abre una Terminal **nueva** y pega `open -a Claude` (o `open -a ChatGPT`, o `open -a Antigravity`). |
 | El login a Edugami falla | Revisa que la dirección sea `https://prod.edugami.pro` y vuelve a pegar el bloque del paso 0.5 con el correo y la contraseña correctos. Si perdiste la contraseña, pídele una nueva al administrador. |
 | *Could not resolve host* | El comando corrió dentro del *sandbox*, que no tiene internet. Apruébale salir del sandbox (una vez). |
 | Un **AVISO** dice que tu copia está atrasada | Corre el comando que trae el aviso y abre una conversación nueva. |
-| El bloque del paso 0.5 da error (`command not found: print` u otro) | Tu Terminal no está usando zsh, que es la normal del Mac. Pídele ayuda a alguien del equipo. |
-| Antigravity: *No plan found* | Tu cuenta de Google de empresa no tiene Antigravity activado. Habla con el administrador de Google Workspace. |
+| El bloque del paso 0.5 dice *Esta Terminal no usa zsh*, o la Terminal se llena de mensajes que no paran | Aprieta **Control + C** para detenerlo. Tu Terminal no usa zsh, que es la normal del Mac: pídele ayuda a alguien del equipo. |
+| Antigravity: *No plan found* | Tu cuenta de Google de empresa no tiene Antigravity activado. Si ves el botón **Get access through my organization** (o **Request access**), apriétalo: le manda un correo al administrador de Google Workspace. Lo que tiene que hacer es activar el pago por uso (*pay-as-you-go*) y cargar créditos, o asignarte una licencia de Gemini Enterprise. |
 | Gemini CLI dejó de cargar la extensión | `gemini extensions uninstall edugami` y vuelve a instalarla. |
 
 ## Glosario
@@ -599,6 +687,10 @@ intentar que el agente mande tu contraseña a otra parte. Estas reglas lo evitan
   editorial de Edugami.
 - **Marketplace:** la lista de donde se instalan los plugins. El de Edugami está en GitHub, en
   `Edugami/plugin-edugami`.
+- **API:** la dirección por la que el agente se conecta a Edugami (`https://prod.edugami.pro`). No
+  es la página que abres en el navegador (`https://edugami.pro`).
+- **Repositorio:** el proyecto del plugin publicado en GitHub (`Edugami/plugin-edugami`), de donde
+  se instala y se actualiza.
 - **Cuenta de agente:** el correo y la contraseña que te entrega un administrador de Edugami
   desde **Configuración → Agentes**. No es tu cuenta personal.
 - **Sandbox:** una «caja» donde la app corre los comandos sin internet. Para conectarse a Edugami,
