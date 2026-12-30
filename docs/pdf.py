@@ -5,12 +5,17 @@ Necesita Google Chrome y el paquete `markdown` de Python:
     python3 -m venv /tmp/venv-pdf && /tmp/venv-pdf/bin/pip install markdown
     /tmp/venv-pdf/bin/python docs/pdf.py
 
+También acepta otra entrada y otra salida: `pdf.py [entrada.md] [salida.pdf]`. Si Chrome no está
+en /Applications, indica dónde con CHROME=/ruta/al/binario.
+
 Convierte el Markdown en HTML con estilo y lo imprime con Chrome sin ventana. Las anclas de los
-títulos salen iguales que las de GitHub, así que los enlaces internos sirven en los dos.
+títulos salen iguales que las de GitHub (también las de títulos repetidos, que terminan en -1,
+-2…), así que los enlaces internos sirven en los dos.
 """
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -70,7 +75,10 @@ thead:has(th:empty) { display: none; }
 .resumen table { font-size: .86rem; }
 .resumen td:first-child { width: 22%; }
 td:first-child strong { white-space: nowrap; }
-td code { white-space: nowrap; }
+/* Un comando cortado en dos líneas se copia mal: el código suelto no se corta. */
+:not(pre) > code { white-space: nowrap; }
+/* «Pega esto en la Terminal:» no se queda al pie de una página, lejos de su comando. */
+p:has(+ pre) { break-after: avoid; }
 """
 
 
@@ -86,23 +94,40 @@ def etiquetas(html):
     return re.sub(r'<p>(<strong>[^<]*</strong>[^<]{0,40}:?)</p>', r'<p class="etiqueta">\1</p>', html)
 
 
+def anclas_como_github(html):
+    """Python-Markdown numera los títulos repetidos con _1, _2…; GitHub, con -1, -2…"""
+    return re.sub(r'(<h[1-6] id="[^"]+?)_(\d+)"', r'\1-\2"', html)
+
+
 def main():
     entrada = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else CARPETA / 'instalar.md'
     salida = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else entrada.with_suffix('.pdf')
+    if not salida.resolve().parent.is_dir():
+        sys.exit('No existe la carpeta de salida: {}'.format(salida.resolve().parent))
     texto = entrada.read_text(encoding='utf-8')
     encabezado = re.search(r'^# (.+)$', texto, re.M)
     titulo = encabezado.group(1) if encabezado else entrada.stem
     cuerpo = markdown.markdown(texto, extensions=['extra', 'sane_lists', 'toc'],
                                extension_configs={'toc': {'slugify': slugify_unicode}})
-    cuerpo = etiquetas(clases_de_avisos(cuerpo))
+    cuerpo = anclas_como_github(etiquetas(clases_de_avisos(cuerpo)))
     html = ('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>{}</title>'
             '<style>{}</style></head><body>{}</body></html>').format(titulo, CSS, cuerpo)
     with tempfile.TemporaryDirectory() as carpeta:
         pagina = pathlib.Path(carpeta) / 'guia.html'
+        pdf = pathlib.Path(carpeta) / 'guia.pdf'
         pagina.write_text(html, encoding='utf-8')
-        subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--no-pdf-header-footer',
-                        '--print-to-pdf=' + str(salida.resolve()), pagina.as_uri()],
-                       check=True, capture_output=True, timeout=120)
+        try:
+            chrome = subprocess.run([CHROME, '--headless=new', '--disable-gpu',
+                                     '--no-pdf-header-footer', '--print-to-pdf=' + str(pdf),
+                                     pagina.as_uri()],
+                                    capture_output=True, text=True, timeout=120)
+        except FileNotFoundError:
+            sys.exit('No encuentro Chrome en {}. Indica dónde está con CHROME=/ruta/al/binario.'
+                     .format(CHROME))
+        # Chrome sale con 0 aunque no haya podido escribir el PDF: hay que mirar el archivo.
+        if chrome.returncode or not pdf.is_file() or pdf.stat().st_size == 0:
+            sys.exit('Chrome no generó el PDF:\n' + chrome.stderr)
+        shutil.move(str(pdf), str(salida))
     print('PDF:', salida)
 
 

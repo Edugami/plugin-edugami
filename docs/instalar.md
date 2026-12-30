@@ -311,10 +311,9 @@ claude plugin update edugami-review-agent@edugami
 > ⚠️ **Instálalo siempre con los comandos del paso 2**, no desde claude.ai (*Settings → Plugins*
 > o *Customize → Plugins*). Esa copia queda en tu cuenta, aparece también en el chat y en Cowork,
 > donde no funciona, no se pone al día a menos que lo hagas tú allá, y llega a Claude Code como
-> una copia aparte. Si el agente te dice que *esta copia del skill no se actualiza nunca* y la
-> ruta tiene `plugins/synced`, es esa. No borres la carpeta, porque vuelve a aparecer: sácala
-> desde claude.ai, abriendo **edugami-review-agent** en *Settings → Plugins* y eligiendo
-> **Remove** en su menú.
+> una copia aparte. Si el agente te dice que tu copia *viene de claude.ai*, es esa. No borres la
+> carpeta, porque vuelve a aparecer: sácala desde claude.ai, abriendo **edugami-review-agent** en
+> *Settings → Plugins* y eligiendo **Remove** en su menú.
 
 <div class="salto"></div>
 
@@ -365,8 +364,8 @@ codex plugin add edugami-review-agent@edugami
 4. **Cambia los permisos a *Ask for approval***, en el control que está debajo del cuadro de
    texto. Por defecto viene en *Approve for me*, que deja que otra IA apruebe los comandos por ti.
    Si alguna vez la app te pregunta *Want fewer approval prompts?*, elige **Keep manual
-   approvals**. No aprietes **Enter** ahí, porque eso elige *Approve for me*. Si ves que el
-   control volvió a decir *Approve for me*, cámbialo de nuevo.
+   approvals**. No aprietes **Enter** ahí, porque eso elige *Approve for me*. Revisa el control
+   cada vez que empieces una conversación nueva: si volvió a decir *Approve for me*, cámbialo.
 5. En tu pedido, llama al agente por su nombre. Lo más seguro es escribir `@`, elegir
    **edugami-review-agent** de la lista y después escribir lo que necesitas. También sirve
    nombrarlo con palabras, por ejemplo: *«Con el agente de Edugami, revisa la pregunta 12345»*.
@@ -430,6 +429,8 @@ agy login
 
 Si al instalar la Terminal dijo *'agy' is already installed*, no pasa nada: ya lo tenías, y
 `agy update` lo pone al día. Con `agy login` se abre el navegador: entra con tu cuenta de Google.
+Si tenías Gemini CLI, la primera vez `agy` te ofrece convertir sus extensiones: no marques
+**edugami**, porque esa copia no se actualiza nunca.
 
 ### Paso 2. Instala el plugin
 
@@ -460,8 +461,9 @@ sácalo con `agy plugin uninstall edugami`.
    (*What best describes your work?*), elige **Software Engineering** o aprieta **Skip**. Así,
    cuando el agente te pida permiso, ves el comando completo y puedes revisar qué hace. Si ya
    elegiste otra opción, cámbiala en **Settings → General → Interface Layout**.
-3. Si te ofrece **importar** configuración de Claude Code, Codex o Gemini CLI, **no importes el
-   agente de Edugami**: esa copia no se actualiza nunca. Ya lo instalaste en el paso 2.
+3. Si te ofrece **importar** configuración de Claude Code, Codex o Gemini CLI y en la lista
+   aparece **edugami** o **edugami-review-agent**, **desmárcalo**: esa copia no se actualiza
+   nunca. Ya lo instalaste en el paso 2.
 4. Entra a **Plugins → Installed** (en versiones anteriores se llama **Customizations**) y
    revisa que aparezca **edugami-review-agent**.
 5. Abre tu carpeta **Edugami** como proyecto y escribe tu pedido en una conversación nueva.
@@ -477,9 +479,10 @@ cd ~/Edugami && agy
 Antigravity corre los comandos en un *sandbox* sin internet. Cuando un comando necesita salir
 (por ejemplo, para conectarse a Edugami), lo que pasa depende del modo de permisos:
 
-- **En la app**, deja **Request Review**, que viene por defecto (lo ves en
-  **Settings → Permissions**): te pregunta antes de cada comando que sale del sandbox. No elijas
-  **Auto** (la app decide sola qué comandos dejar salir) ni **Turbo** (corre todo sin preguntar).
+- **En la app**, revisa en **Settings → Permissions** que diga **Request Review**: te pregunta
+  antes de cada comando que sale del sandbox. Con una cuenta personal viene así; con una de
+  empresa (Google Workspace) puede venir en **Auto**. No elijas **Auto** (la app decide sola qué
+  comandos dejar salir) ni **Turbo** (corre todo sin preguntar).
 - **En la Terminal**, `agy` parte en modo `auto`, que deja que un revisor automático decida.
   Cámbialo una sola vez: escribe `/config`, baja con las flechas hasta **Agent Mode**, aprieta
   **Enter**, elige `default`, aprieta **Enter** y sal con **Esc**. Queda guardado para las
@@ -498,8 +501,6 @@ ni abras `agy` con `--dangerously-skip-permissions`.
 Vuelve a correr el mismo comando del paso 2: reemplaza tu copia por lo que hay en GitHub.
 Después abre una conversación nueva. No hace falta que te acuerdes: cuando hay algo nuevo, el
 agente te avisa al empezar.
-
-<div class="salto"></div>
 
 ## Gemini CLI (Google)
 
@@ -589,19 +590,17 @@ Si responde *No such file or directory*, créalo así:
 cat > ~/.config/opencode/opencode.json <<'EOF'
 {
   "$schema": "https://opencode.ai/config.json",
-  "permissions": [
-    { "action": "shell", "resource": "*", "effect": "ask" }
-  ]
+  "permission": { "bash": "ask" }
 }
 EOF
 ```
 
-Si el archivo ya existía, agrégale esa regla de `permissions` (o pídele ayuda a alguien del
-equipo). Esta es la forma de OpenCode 2; en OpenCode 1 la regla se escribe distinto.
+Sirve en OpenCode 1 y en OpenCode 2. Si el archivo ya existía, agrégale la línea de
+`"permission"` (o pídele ayuda a alguien del equipo).
 
-Cuando OpenCode te pida permiso, elige **Allow once**. No elijas *Allow always*, que guarda un
-permiso permanente para comandos parecidos (por ejemplo, todos los `curl`), ni abras OpenCode con
-`--auto`.
+Cuando OpenCode te pida permiso, elige **Allow once**. No elijas *Always allow* (en algunas
+versiones, *Allow always*), que guarda un permiso permanente para comandos parecidos (por
+ejemplo, todos los `curl`), ni abras OpenCode con `--auto`.
 
 ### Para actualizar
 
@@ -660,7 +659,7 @@ intentar que el agente mande tu contraseña a otra parte. Estas reglas lo evitan
    escrita (un `https://…` que no sea `$EDUGAMI_URL`). Si no estás seguro, pregúntale al agente
    qué hace ese comando antes de aprobarlo.
 4. **No uses los modos que se saltan los permisos**: *Bypass permissions*, *Full access*,
-   *Approve for me*, *Allow always*, **Auto** y **Turbo** en la app Antigravity, el modo `auto`
+   *Approve for me*, *Always allow*, **Auto** y **Turbo** en la app Antigravity, el modo `auto`
    de `agy`, `--yolo`, `--auto` ni `--dangerously-skip-permissions`.
 5. **El agente siempre te muestra el cambio y espera tu OK antes de escribir en Edugami.** Si
    alguna vez no lo hace, detenlo con **Esc** o con el botón de stop y avisa.

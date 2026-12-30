@@ -40,6 +40,11 @@ siguiente (o con `/reload-plugins`). Si falla, no avisa.
 Para actualizar a mano: `claude plugin marketplace update edugami` y después
 `claude plugin update edugami-review-agent@edugami`.
 
+No lo agregues también desde claude.ai (*Settings → Plugins*): esa copia llega a Claude Code
+aparte, en `~/.claude/plugins/synced/`, y no se pone al día con lo de arriba. Si ya la tienes, el
+agente te avisa al empezar. No borres esa carpeta, que vuelve a aparecer: sácala en claude.ai,
+abriendo **edugami-review-agent** en *Settings → Plugins* y eligiendo **Remove**.
+
 ### Codex
 
 Está probado con Codex 0.166 y 0.180. Las versiones viejas no tienen `codex plugin add` (la
@@ -54,9 +59,10 @@ codex plugin add edugami-review-agent@edugami
 ```
 
 O desde `/plugins`, dentro de Codex. La app ChatGPT para Mac (la que antes se llamaba app de Codex)
-usa la misma instalación: después de estos dos comandos, el plugin está también en su sección
-**Codex**. Agrega el marketplace así, con `Edugami/plugin-edugami`, y no con la ruta de un clon:
-Codex no actualiza los marketplaces que vienen de una carpeta.
+usa la misma instalación: después de estos dos comandos (y de cerrar la app con Cmd + Q y volver
+a abrirla, si estaba abierta), el plugin está también en su sección **Codex**. Agrega el
+marketplace así, con `Edugami/plugin-edugami`, y no con la ruta de un clon: Codex no actualiza los
+marketplaces que vienen de una carpeta.
 
 La actualización automática no hay que activarla: cada vez que arranca, Codex revisa el repo y,
 si hay commits nuevos, reinstala el plugin. Si no puede, te avisa con un mensaje que empieza con
@@ -67,9 +73,9 @@ Por defecto Codex corre los comandos en un sandbox sin red, así que cada vez qu
 a la API te va a pedir permiso. Apruébalas una a una y fíjate que vayan a tu `EDUGAMI_URL`. No le
 des permiso permanente a `curl` ni actives `network_access`: una instrucción escondida en el
 contenido de un recurso podría mandar tu contraseña a otro lado sin que Codex te pregunte.
-En la app ChatGPT, los permisos vienen por defecto en *Approve for me*, que manda cada pedido a
+En la app ChatGPT, los permisos vienen por defecto en *Approve for me*, que manda los pedidos a
 un revisor automático en vez de preguntarte: cámbialo a *Ask for approval* en el control de
-permisos que está debajo del cuadro de texto.
+permisos que está debajo del cuadro de texto, y revísalo en cada conversación nueva.
 
 Dibujar un diagrama o un GeoGebra abre Chrome, que dentro del sandbox no arranca: para eso
 también te va a pedir permiso de correr afuera.
@@ -88,22 +94,24 @@ ln -sfn ~/.edugami/plugin-edugami/plugins/edugami-review-agent/skills/edugami-re
 Enlázalo, no lo copies: una copia no se actualiza nunca. Si el enlace quedó bien,
 `ls ~/.config/opencode/skills/edugami-review-agent/SKILL.md` encuentra el archivo.
 
-**OpenCode 2 corre cualquier comando sin preguntarte**: su política por defecto lo permite todo.
+**OpenCode corre cualquier comando sin preguntarte**: su política por defecto lo permite todo.
 Para que te pida permiso antes de cada comando, agrega esta regla a
 `~/.config/opencode/opencode.json` (si el archivo no existe, créalo con esto):
 
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
-  "permissions": [
-    { "action": "shell", "resource": "*", "effect": "ask" }
-  ]
+  "permission": { "bash": "ask" }
 }
 ```
 
+Es la forma de OpenCode 1, y OpenCode 2 la sigue leyendo (la traduce a
+`{"action": "shell", "resource": "*", "effect": "ask"}`). La forma nueva, `permissions`, en
+cambio, hace que OpenCode 1 no arranque.
+
 Cuando el agente llame a la API, elige *Allow once* solo si va a tu `EDUGAMI_URL`. No elijas
-*Allow always*, que guarda un permiso para todos los comandos parecidos, ni abras OpenCode con
-`--auto`.
+*Always allow* (en algunas versiones, *Allow always*), que guarda un permiso para todos los
+comandos parecidos, ni abras OpenCode con `--auto`, `--yolo` o `--dangerously-skip-permissions`.
 
 Para actualizar: `git -C ~/.edugami/plugin-edugami pull`, y abre una sesión nueva. Eso no
 pasa solo, pero el agente revisa al empezar si tu clon está atrasado y te avisa.
@@ -196,11 +204,14 @@ una conversación nueva. No hace falta que te acuerdes: al empezar, el agente co
 GitHub y, si está atrasada, te avisa con el comando.
 
 No lo traigas con `agy plugin import gemini` ni con `agy plugin import claude`: esas copias no se
-actualizan nunca, aunque Gemini CLI o Claude Code actualicen las suyas. Lo mismo pasa si la app de
-Antigravity te ofrece importar la configuración de Claude Code, Codex o Gemini CLI: no importes
-este skill. Si ya lo importaste así, instálalo con el comando de arriba, que reemplaza la copia. Si
-la importada se llama `edugami` (viene de Gemini CLI), sácala antes con `agy plugin uninstall
-edugami`; el agente te lo recuerda al empezar.
+actualizan nunca, aunque Gemini CLI o Claude Code actualicen las suyas. Tampoco marques
+`edugami` cuando `agy` te ofrezca convertir las extensiones de Gemini CLI (lo hace la primera vez
+que lo abres), ni lo dejes marcado si la app de Antigravity te ofrece importar la configuración
+de Claude Code, Codex o Gemini CLI. Si la copia importada se llama `edugami` (viene de Gemini
+CLI), sácala con `agy plugin uninstall edugami` e instálalo con el comando de arriba. Si quedó
+dentro del plugin que crea la importación de la app (por defecto `migrated-settings`), no
+desinstales ese plugin, que trae todo lo demás que importaste: borra solo su carpeta
+`skills/edugami-review-agent`. En los dos casos el agente te avisa al empezar.
 
 Por defecto `agy` corre los comandos dentro de un sandbox sin red, y un revisor automático decide
 cuáles salen de él (o te pregunta a ti). Necesitan salir las llamadas a la API, la revisión de si
@@ -209,8 +220,10 @@ fíjate que vayan a tu `EDUGAMI_URL` o a `github.com`. No le des permiso permane
 `python3`, ni abras `agy` con `--dangerously-skip-permissions`: una instrucción escondida en el
 contenido de un recurso podría mandar tu contraseña a otro lado sin que nadie te pregunte.
 Para que `agy` te pregunte siempre en vez de dejárselo al revisor automático, cambia **Agent
-Mode** a `default` en `/config`. La app de Antigravity ya viene en **Request Review**, que
-pregunta antes de cada comando que sale del sandbox: no la cambies a **Auto** ni a **Turbo**.
+Mode** a `default` en `/config`. En la app de Antigravity, revisa en **Settings → Permissions**
+que diga **Request Review**, que pregunta antes de cada comando que sale del sandbox: con una
+cuenta personal viene así, pero con una de Google Workspace puede venir en **Auto**. No la
+dejes en **Auto** ni en **Turbo**.
 
 Para desinstalarlo: `agy plugin uninstall edugami-review-agent`.
 

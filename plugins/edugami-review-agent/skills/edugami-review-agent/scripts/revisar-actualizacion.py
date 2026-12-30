@@ -14,6 +14,7 @@ Cómo llegó el skill se sabe por dónde está este archivo:
 - en una extensión de Gemini CLI (~/.gemini/extensions/<nombre>/, con
   .gemini-extension-install.json en la raíz)
 - en un clon de git, que es como se instala en OpenCode
+- en la carpeta de plugins sincronizados desde claude.ai (~/.claude/plugins/synced/...)
 
 Corre con el python3 que trae macOS (3.9): nada de tomllib. No escribe nada en la carpeta del
 skill ni importa módulos vecinos, que dejarían un __pycache__: Gemini CLI firma los archivos de la
@@ -40,6 +41,12 @@ PLUGIN = 'edugami-review-agent'
 # Antigravity (agy, la app y el IDE) copia los plugins a ~/.gemini/config/plugins/<plugin>/.
 AGY = os.sep + os.path.join('.gemini', 'config', 'plugins') + os.sep
 INSTALAR_AGY = 'agy plugin install {}/tree/main/plugins/{}'.format(REPO, PLUGIN)
+# Las copias de Antigravity que traen solo este skill: la extensión de Gemini CLI (importada, o
+# instalada con la URL del repo) y el plugin bueno. Otra carpeta con el skill es un plugin que
+# trae más cosas (el que crea la importación de la app, por ejemplo): desinstalarlo borraría todo.
+SOLO_EL_SKILL = {PLUGIN, 'edugami', 'plugin-edugami'}
+# Claude Code deja aquí los plugins que se activan en la cuenta de claude.ai.
+SINCRONIZADO = os.sep + os.path.join('plugins', 'synced') + os.sep
 # Lo escribe Gemini CLI en la raíz de cada extensión que instala.
 INSTALACION_GEMINI = '.gemini-extension-install.json'
 # Gemini instala y actualiza solo desde una carpeta en la que confías, y confiar en una carpeta es
@@ -165,17 +172,22 @@ def antigravity():
     except OSError:
         copias = set()
     copias = sorted(copias | {instalado})
-    sobran = ' y '.join('`agy plugin uninstall {}`'.format(copia) for copia in copias
-                        if copia != PLUGIN)
+
+    def sacar(copia):
+        if copia in SOLO_EL_SKILL:
+            return '`agy plugin uninstall {}`'.format(copia)
+        return ('borra solo la carpeta {} (no desinstales `{}`, que trae más cosas)'
+                .format(os.path.join(plugins, copia, 'skills', os.path.basename(SKILL)), copia))
+    sobran = ' y '.join(sacar(copia) for copia in copias if copia != PLUGIN)
     if len(copias) > 1:
         pasos = sobran if PLUGIN in copias else '{} y después `{}`'.format(sobran, INSTALAR_AGY)
         return ('AVISO: Tienes el skill instalado más de una vez en Antigravity ({}), y puede cargar '
                 'una copia vieja. Deja solo `{}`: {}, y abre una conversación nueva.'
                 .format(', '.join(copias), PLUGIN, pasos))
     if instalado != PLUGIN:
-        return ('AVISO: Tu copia del skill en Antigravity (`{}`) viene de la extensión de Gemini CLI, '
-                'y esa no se pone al día. Reemplázala: {} y después `{}`, y abre una conversación '
-                'nueva.'.format(instalado, sobran, INSTALAR_AGY))
+        return ('AVISO: Tu copia del skill en Antigravity (`{}`) es importada, y esa no se pone al '
+                'día. Reemplázala: {} y después `{}`, y abre una conversación nueva.'
+                .format(instalado, sobran, INSTALAR_AGY))
     instalar = '`{}`'.format(INSTALAR_AGY)
     # Antigravity no guarda de dónde vino el plugin ni de qué commit, y no tiene cómo actualizarlo:
     # se compara archivo por archivo con lo que hay en main. Basta con traer los árboles
@@ -338,6 +350,13 @@ def main():
         corte = SKILL.find(AGY)
         if SKILL[corte + len(AGY):].split(os.sep)[0] != PLUGIN or not raiz_clon():
             return antigravity()
+    if SINCRONIZADO in SKILL:
+        # Borrarla no sirve: Claude Code la vuelve a bajar cada vez que arranca.
+        return ('AVISO: Esta copia del skill ({}) viene de claude.ai (Settings → Plugins) y no se '
+                'pone al día con el marketplace. No borres la carpeta, que vuelve a aparecer: sácala '
+                'en claude.ai, abriendo edugami-review-agent en Settings → Plugins y eligiendo '
+                'Remove. Si no lo tienes instalado en Claude Code, instálalo como dice {}.'
+                .format(SKILL, README))
     corte = SKILL.find(CACHE)
     if corte == -1:
         raiz = extension_gemini()
