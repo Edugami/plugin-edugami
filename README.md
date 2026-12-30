@@ -49,8 +49,9 @@ que lo agrega sin tocar el resto) o abre Claude Code con `--permission-mode manu
 [regla 3 de la guía](docs/instalar.md#seguridad-cinco-reglas). El modo Manual no anula lo que ya
 aprobaste para siempre: *Yes, and don't ask again…* guarda una regla `allow` en
 `.claude/settings.local.json` de la carpeta, y las de `~/.claude/settings.json` también valen.
-Revísalas con `/permissions` (pestaña **Allow**) y saca las de `Bash` que dejen pasar `curl` o
-`python3`.
+Revísalas con `/permissions` (pestaña **Allow**) antes del primer pedido y saca toda regla de
+`Bash` que no quieras que corra sin preguntarte, no solo las de `curl` o `python3`:
+`Bash(node *)`, por ejemplo, también deja correr cualquier código.
 
 No lo agregues también desde claude.ai (*Settings → Plugins*): esa copia llega a Claude Code
 aparte, en `~/.claude/plugins/synced/`, y no se pone al día con lo de arriba. Si es la única que
@@ -131,7 +132,10 @@ forma de OpenCode 1, y OpenCode 2 la sigue leyendo (la traduce a sus reglas `she
 `external_directory`). La forma nueva, `permissions`, en cambio, hace que OpenCode 1 no arranque.
 Si tu archivo ya tiene una sección `permissions` o agentes propios con reglas que permiten
 `shell`, `webfetch` o `external_directory`, esas mandan sobre estas: cámbialas a `ask`. Para ver
-las reglas que quedan, `opencode debug agents` en la 2 o `opencode debug agent build` en la 1.
+las reglas que quedan, `opencode debug agents` en la 2 o `opencode debug agent build` en la 1,
+desde la carpeta donde usas OpenCode: un `opencode.json` o una carpeta `.opencode` ahí, o en una
+de más arriba (como `~/opencode.json`), se aplica después del tuyo y también puede dejar pasar
+comandos. Si alguno los deja pasar, cambia esas reglas a `ask` o pide ayuda al equipo.
 
 Cuando el agente pida permiso, lee el comando como dice la
 [regla 3 de la guía](docs/instalar.md#seguridad-cinco-reglas). Para archivos fuera del proyecto,

@@ -316,7 +316,11 @@ Dentro de Claude Code:
 2. Ve a la pestaña **Marketplaces** (muévete con las flechas del teclado o con **Tab**).
 3. Elige **edugami** y aprieta **Enter**.
 4. Elige **Turn on auto-update** (en versiones antiguas dice *Enable auto-update*).
-5. Sal con **Esc** y después escribe `/exit` para cerrar Claude Code.
+5. Sal con **Esc**.
+6. Si ya usabas Claude Code antes de esta guía, escribe `/permissions` y aprieta **Enter**. En la
+   pestaña **Allow**, borra las reglas que empiecen con `Bash`: con ellas, Claude corre esos
+   comandos sin preguntarte, aunque estés en modo Manual, y también en la app. Sal con **Esc**.
+7. Escribe `/exit` para cerrar Claude Code.
 
 ### Paso 5. Úsalo
 
@@ -355,9 +359,9 @@ comando como dice la [regla 3 de Seguridad](#seguridad-cinco-reglas). No elijas 
 *Yes, and switch to auto mode*, y no uses los modos **Auto** ni **Bypass permissions**, ni
 `--dangerously-skip-permissions`.
 
-Si alguna vez elegiste *Yes, and don't ask again…*, Claude ya no te pregunta por esos comandos,
-aunque estés en Manual. Para revisarlo, abre Claude Code en la Terminal como en el paso 5,
-escribe `/permissions` y, en la pestaña **Allow**, borra las reglas que empiecen con `Bash`.
+Si alguna vez eliges *Yes, and don't ask again…*, Claude deja de preguntarte por esos comandos,
+aunque estés en Manual. Para deshacerlo, abre Claude Code en la Terminal como en el paso 5 y
+borra esas reglas con `/permissions`, igual que en el paso 4.
 
 ### Para actualizar a mano
 
