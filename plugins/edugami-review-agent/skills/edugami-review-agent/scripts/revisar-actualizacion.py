@@ -252,7 +252,8 @@ def gemini(raiz):
     # Gemini compara igual: el último commit de GitHub contra el HEAD suelto de su copia. Nada de
     # fetch ni pull: no toca archivos de la extensión.
     rama = datos.get('ref') or 'HEAD'
-    remoto = git('ls-remote', 'origin', rama)
+    # Con rama^{} también: si es un tag anotado, solo así llega el commit al que apunta.
+    remoto = git('ls-remote', 'origin', rama, rama + '^{}')
     local = git('rev-parse', 'HEAD')
     conectado = remoto.returncode == 0 and local.returncode == 0
     if conectado and not remoto.stdout.strip():
@@ -260,7 +261,10 @@ def gemini(raiz):
         # existe, no se pone al día nunca.
         return ('AVISO: Tu extensión de Gemini CLI sigue `{}`, que no es una rama de {}, así que '
                 'no se actualiza nunca. Reinstálala sin --ref: {}.'.format(rama, REPO, reinstalar))
-    al_dia = conectado and remoto.stdout.split()[0] == local.stdout.strip()
+    lineas = [linea.split() for linea in remoto.stdout.splitlines() if linea.strip()]
+    commit = next((partes[0] for partes in lineas if partes[-1].endswith('^{}')),
+                  lineas[0][0] if lineas else '')
+    al_dia = conectado and commit == local.stdout.strip()
     # Nunca `git pull` ahí: cambia archivos de la extensión y Gemini deja de cargarla.
     ahora = ('Para ponerte al día ahora: `{}gemini extensions update {}` y responde que sí (puede '
              'preguntar dos veces). Aunque al final diga "already up to date", se actualizó. '
@@ -327,10 +331,12 @@ def main():
     """Elige la revisión según dónde quedó instalado el skill."""
     # Antigravity primero: si su copia viene de la extensión de Gemini CLI (importada, o instalada
     # con la URL del repo), trae .git y el archivo de Gemini, pero lo que carga es otra copia, que
-    # ni Gemini ni `git pull` ponen al día. Un clon enlazado en su carpeta de plugins, en cambio, se
-    # revisa como clon.
-    if AGY in SKILL and not raiz_clon():
-        return antigravity()
+    # ni Gemini ni `git pull` ponen al día, aunque se llegue a ella por su ruta de adentro. Un clon
+    # enlazado en su carpeta de plugins como edugami-review-agent, en cambio, se revisa como clon.
+    if AGY in SKILL:
+        corte = SKILL.find(AGY)
+        if SKILL[corte + len(AGY):].split(os.sep)[0] != PLUGIN or not raiz_clon():
+            return antigravity()
     corte = SKILL.find(CACHE)
     if corte == -1:
         raiz = extension_gemini()
