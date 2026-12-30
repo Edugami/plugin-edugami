@@ -1,0 +1,5 @@
+{
+  "name": "edugami",
+  "version": "1.0.0",
+  "description": "Trabajar los recursos de Edugami (Review Tasks, preguntas, planificaciones) desde la terminal contra la API, con una cuenta de agente. Muestra cada cambio y espera tu OK antes de escribir."
+}

@@ -20,8 +20,11 @@ El resumen viaja en los campos que /agents/usage ya publica: "result" como "✅ 
 Con --vista-previa no inicia sesión ni manda nada: imprime el cuerpo exacto que mandaría, ya
 limpio y con la herramienta y la versión, para que la persona apruebe eso mismo.
 
-Corre con el python3 que trae macOS (3.9).
+Corre con el python3 que trae macOS (3.9). No escribe nada en la carpeta del skill ni importa
+módulos vecinos, que dejarían un __pycache__: Gemini CLI firma los archivos de la extensión y deja
+de cargarla si cambia uno.
 """
+import hashlib
 import json
 import os
 import re
@@ -33,6 +36,12 @@ import urllib.request
 
 SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.sep + os.path.join('plugins', 'cache') + os.sep
+# Antigravity (agy, la app y el IDE) copia los plugins a ~/.gemini/config/plugins/<plugin>/.
+AGY = os.sep + os.path.join('.gemini', 'config', 'plugins') + os.sep
+# Lo escribe Gemini CLI en la raíz de cada extensión que instala.
+INSTALACION_GEMINI = '.gemini-extension-install.json'
+# Dónde queda el skill en el repo.
+RUTA = 'plugins/edugami-review-agent/skills/edugami-review-agent'
 # modo: (ruta, cómo se llama en los mensajes)
 MODOS = {
     'error': ('/agents/errors', 'reporte de error'),
@@ -62,20 +71,85 @@ def git(carpeta, *argumentos):
 
 def por_entorno():
     """Reconoce la herramienta por las variables que deja en los comandos que corre."""
+    # Gemini primero: si lo abrieron desde una terminal de Claude Code, hereda CLAUDECODE=1.
+    if os.environ.get('GEMINI_CLI') == '1':
+        return 'gemini-cli'
     if os.environ.get('OPENCODE') == '1':
         return 'opencode'
     if os.environ.get('CLAUDECODE'):
         return 'claude-code'
     if os.environ.get('CODEX_SANDBOX'):
         return 'codex'
+    # Antigravity al final: sus variables quedan en las terminales de su IDE, y de ahí las hereda
+    # cualquier otra herramienta que se abra en ellas.
+    if os.environ.get('ANTIGRAVITY_CONVERSATION_ID'):
+        return 'antigravity'
     return 'other'
+
+
+def extension_gemini():
+    """¿El skill está en una extensión de Gemini CLI? Por su enlace o por su ruta real."""
+    carpeta = SKILL
+    for _ in range(4):
+        carpeta = os.path.dirname(carpeta)
+        if os.path.isfile(os.path.join(carpeta, INSTALACION_GEMINI)):
+            return True
+    return False
+
+
+def arbol(carpeta):
+    """Devuelve el hash de git de la carpeta: el mismo de `git rev-parse <commit>:<ruta>`."""
+    entradas = []
+    for nombre in os.listdir(carpeta):
+        ruta = os.path.join(carpeta, nombre)
+        if nombre in ('.DS_Store', '__pycache__'):
+            continue
+        if os.path.isdir(ruta):
+            entradas.append((b'40000', nombre.encode('utf-8'), bytes.fromhex(arbol(ruta)), b'/'))
+            continue
+        if not os.path.isfile(ruta):
+            continue
+        with open(ruta, 'rb') as archivo:
+            # En Windows git puede haber dejado los archivos con CRLF; en GitHub están con LF.
+            datos = archivo.read().replace(b'\r\n', b'\n')
+        # Windows no marca los .py como ejecutables: ahí lo son los que empiezan con #!.
+        if os.name == 'nt':
+            ejecutable = datos.startswith(b'#!')
+        else:
+            ejecutable = os.stat(ruta).st_mode & 0o100
+        entradas.append((b'100755' if ejecutable else b'100644', nombre.encode('utf-8'),
+                         hashlib.sha1(b'blob %d\0' % len(datos) + datos).digest(), b''))
+    # git ordena las carpetas como si su nombre terminara en '/'.
+    entradas.sort(key=lambda entrada: entrada[1] + entrada[3])
+    cuerpo = b''.join(modo + b' ' + nombre + b'\0' + sha for modo, nombre, sha, _ in entradas)
+    return hashlib.sha1(b'tree %d\0' % len(cuerpo) + cuerpo).hexdigest()
+
+
+def commit_clon():
+    """Devuelve el commit del clon de este repo donde está el skill, o '' si no está en uno."""
+    # Una copia suelta dentro de otro repo (un ~/.config versionado, por ejemplo) también tiene
+    # git, pero ese commit no es el del skill. La extensión de Gemini CLI sí cuenta: guarda su .git.
+    raiz = git(SKILL, 'rev-parse', '--show-toplevel')
+    propio = os.path.join(raiz, *RUTA.split('/'))
+    if not raiz or os.path.realpath(propio) != os.path.realpath(SKILL):
+        return ''
+    return git(SKILL, 'rev-parse', '--short=12', 'HEAD')
 
 
 def instalacion():
     """Devuelve la herramienta que corre el skill y la versión instalada, por la carpeta del skill."""
+    if AGY in SKILL:
+        # Antigravity copia el skill sin git: el hash de la carpeta lleva al commit (ver el README).
+        # Si falla, el reporte sale igual, sin versión.
+        try:
+            version = 'arbol-' + arbol(SKILL)[:12]
+        except (OSError, ValueError):
+            version = ''
+        return 'antigravity', commit_clon() or version
     corte = SKILL.find(CACHE)
     if corte == -1:
-        return por_entorno(), git(SKILL, 'rev-parse', '--short=12', 'HEAD')
+        herramienta = 'gemini-cli' if extension_gemini() else por_entorno()
+        return herramienta, commit_clon()
     raiz = SKILL[:corte]
     # .../plugins/cache/<marketplace>/<plugin>/<versión>/skills/<skill>
     partes = SKILL[corte + len(CACHE):].split(os.sep)

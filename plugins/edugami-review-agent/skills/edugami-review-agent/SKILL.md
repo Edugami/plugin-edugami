@@ -52,8 +52,8 @@ Corre esto, con la ruta de la carpeta donde está este `SKILL.md`:
 python3 "<carpeta-de-este-skill>/scripts/revisar-actualizacion.py"
 ```
 
-Sirve igual en Claude Code, Codex y OpenCode: el script sabe cómo se instaló por la carpeta
-donde está, y siempre imprime una línea que empieza con `OK` o con `AVISO`:
+Sirve igual en Claude Code, Codex, OpenCode, Gemini CLI y Antigravity: el script sabe cómo se
+instaló por la carpeta donde está, y siempre imprime una línea que empieza con `OK` o con `AVISO`:
 
 - `OK`: no hay nada que decir.
 - `AVISO`: pásaselo a la persona al empezar, sin frenar el trabajo.
@@ -67,16 +67,20 @@ la única forma en que el equipo se entera de que algo no funcionó, porque
 **nada sale hacia Edugami por tu cuenta**: ni ese reporte ni el resumen de la sesión (al final)
 se mandan sin que la persona diga que sí.
 
-**Si tu agente corre los comandos en un sandbox** —Codex lo hace por defecto—, dos fallas son
-del sandbox y no de lo que estás haciendo:
+**Si tu agente corre los comandos en un sandbox** —Codex y Antigravity lo hacen por defecto—,
+estas fallas son del sandbox y no de lo que estás haciendo:
 
-- Un `curl` que no devuelve nada y sale con código 6 o 7: no lo dejó resolver el host o
-  conectarse. No es un problema de credenciales.
+- Un `curl` que no devuelve nada y sale con código 6 o 7, o un script de este skill que avisa
+  que no pudo conectarse (`Could not resolve host`): no lo dejó resolver el host o conectarse. No
+  es un problema de credenciales.
+- `python3` no encuentra un script de este skill (`No such file or directory`) aunque la ruta es
+  la de este `SKILL.md`: el sandbox no ve la carpeta donde está instalado.
 - Chrome no arranca: dibujar un diagrama o un GeoGebra falla con *"Chrome se cerró"*, aunque la
   página sea local.
 
-En los dos casos vuelve a correr el comando pidiendo permiso para salir del sandbox, antes de
-dar el dibujo por perdido o de pensar que la sesión no sirve.
+En todos los casos vuelve a correr el comando pidiendo permiso para salir del sandbox antes de
+pasarle a la persona un `AVISO` de conexión, de dar el dibujo por perdido o de pensar que la
+sesión no sirve.
 
 ## 1. Login
 
@@ -676,7 +680,9 @@ mandes.
 
 El script imprime `OK` o `AVISO`, como los otros. Con `OK`, dile a la persona que ya le llegó.
 Con `AVISO`, pásaselo, para que lo reporte por otro lado si hace falta. Si dice que no hubo
-conexión y corres en un sandbox sin red, vuelve a correrlo pidiendo permiso para usar la red.
+conexión y corres en un sandbox sin red, vuelve a correrlo pidiendo permiso para usar la red. Si
+tu agente no te deja correrlo —su revisor automático de comandos lo bloquea, por ejemplo—, dile a
+la persona que el reporte no salió, igual que con un `AVISO`, y no lo mandes por otro camino.
 
 ## Después de editar
 
@@ -741,4 +747,4 @@ preguntar. Si te lo pide antes, sí, con la misma pregunta.
 El script le suma la herramienta y la versión del skill, inicia sesión con la cuenta del agente y
 lo manda a `$EDUGAMI_URL`. Con `OK`, dile que ya llegó; con `AVISO`, pásaselo en una línea, y si
 dice que no hubo conexión y corres en un sandbox sin red, vuelve a correrlo pidiendo permiso para
-usar la red.
+usar la red. Si tu agente no te deja correrlo, dile que no salió y no lo mandes por otro camino.
