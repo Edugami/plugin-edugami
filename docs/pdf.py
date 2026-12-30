@@ -95,8 +95,19 @@ def etiquetas(html):
 
 
 def anclas_como_github(html):
-    """Python-Markdown numera los títulos repetidos con _1, _2…; GitHub, con -1, -2…"""
-    return re.sub(r'(<h[1-6] id="[^"]+?)_(\d+)"', r'\1-\2"', html)
+    """Python-Markdown numera los títulos repetidos con _1, _2…; GitHub, con -1, -2…
+
+    Solo cambia un _N si el ancla sin él ya apareció antes (un título que de verdad termina en
+    «_2» queda igual), y cambia también los enlaces que apuntan a ella, como los de un [TOC].
+    """
+    vistas, cambios = set(), {}
+    for ancla in re.findall(r'<h[1-6] id="([^"]+)"', html):
+        repetida = re.fullmatch(r'(.+)_(\d+)', ancla)
+        if repetida and repetida.group(1) in vistas:
+            cambios[ancla] = '{}-{}'.format(*repetida.groups())
+        vistas.add(ancla)
+    return re.sub(r'(id="|href="#)([^"]+)"',
+                  lambda m: m.group(1) + cambios.get(m.group(2), m.group(2)) + '"', html)
 
 
 def main():

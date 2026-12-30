@@ -295,8 +295,7 @@ cd ~/Edugami && claude
 ### Permisos
 
 Elige siempre el modo **Manual** y aprueba los comandos uno por uno. No uses **Bypass
-permissions** ni `--dangerously-skip-permissions`. Antes de aprobar, fíjate que el comando diga
-`$EDUGAMI_URL` o que corra un script del plugin (ver [Seguridad](#seguridad-cinco-reglas)).
+permissions** ni `--dangerously-skip-permissions`. Antes de aprobar, lee el comando como dice la [regla 3 de Seguridad](#seguridad-cinco-reglas).
 
 ### Para actualizar a mano
 
@@ -382,9 +381,8 @@ elige **edugami-review-agent**, o nómbralo con palabras como en la app.
 ### Permisos
 
 Codex corre los comandos en un *sandbox* sin internet. Cada vez que el agente se conecte a
-Edugami te va a pedir permiso para salir. Fíjate que el comando diga `$EDUGAMI_URL` o que corra un
-script del plugin (ver [Seguridad](#seguridad-cinco-reglas)) y elige **Allow once** en la app, o
-**Yes, proceed** (o *Yes, just this once*) en la Terminal. No elijas *Allow this conversation*,
+Edugami te va a pedir permiso para salir: lee el comando como dice la [regla 3 de Seguridad](#seguridad-cinco-reglas) y elige **Allow once** en la
+app, o **Yes, proceed** (o *Yes, just this once*) en la Terminal. No elijas *Allow this conversation*,
 *Always allow*, *Allow similar commands* ni ninguna opción que diga *Yes, and don't ask
 again…*. Para dibujar diagramas también pide permiso, porque Chrome no arranca dentro del
 sandbox. No actives **Full access**.
@@ -466,7 +464,10 @@ sácalo con `agy plugin uninstall edugami`.
    nunca. Ya lo instalaste en el paso 2.
 4. Entra a **Plugins → Installed** (en versiones anteriores se llama **Customizations**) y
    revisa que aparezca **edugami-review-agent**.
-5. Abre tu carpeta **Edugami** como proyecto y escribe tu pedido en una conversación nueva.
+5. **Antes del primer pedido**, entra a **Settings → Permissions** y revisa que diga
+   **Request Review**. Si dice **Auto** o **Turbo**, cámbialo a **Request Review**. Con una
+   cuenta personal ya viene así; con una de empresa (Google Workspace) puede venir en **Auto**.
+6. Abre tu carpeta **Edugami** como proyecto y escribe tu pedido en una conversación nueva.
 
 **En la Terminal:**
 
@@ -474,23 +475,23 @@ sácalo con `agy plugin uninstall edugami`.
 cd ~/Edugami && agy
 ```
 
+**Antes del primer pedido**, cambia el modo de permisos (solo la primera vez, queda guardado):
+escribe `/config`, baja con las flechas hasta **Agent Mode**, aprieta **Enter**, elige `default`,
+aprieta **Enter** y sal con **Esc**. Después escribe tu pedido.
+
 ### Permisos
 
 Antigravity corre los comandos en un *sandbox* sin internet. Cuando un comando necesita salir
 (por ejemplo, para conectarse a Edugami), lo que pasa depende del modo de permisos:
 
-- **En la app**, revisa en **Settings → Permissions** que diga **Request Review**: te pregunta
-  antes de cada comando que sale del sandbox. Con una cuenta personal viene así; con una de
-  empresa (Google Workspace) puede venir en **Auto**. No elijas **Auto** (la app decide sola qué
-  comandos dejar salir) ni **Turbo** (corre todo sin preguntar).
-- **En la Terminal**, `agy` parte en modo `auto`, que deja que un revisor automático decida.
-  Cámbialo una sola vez: escribe `/config`, baja con las flechas hasta **Agent Mode**, aprieta
-  **Enter**, elige `default`, aprieta **Enter** y sal con **Esc**. Queda guardado para las
-  próximas veces.
+- **En la app**, **Request Review** (paso 3) te pregunta antes de cada comando que sale del
+  sandbox. No elijas **Auto** (la app decide sola qué comandos dejar salir) ni **Turbo** (corre
+  todo sin preguntar).
+- **En la Terminal**, el modo `default` (paso 3) te pregunta. El modo `auto`, con el que parte
+  `agy`, deja que un revisor automático decida.
 
-Cuando te pregunte, fíjate que el comando diga `$EDUGAMI_URL` o que corra un script del plugin
-(ver [Seguridad](#seguridad-cinco-reglas)). No le des permiso permanente a `curl` ni a `python3`,
-ni abras `agy` con `--dangerously-skip-permissions`.
+Cuando te pregunte, lee el comando como dice la [regla 3 de Seguridad](#seguridad-cinco-reglas). No le des permiso permanente a `curl` ni a
+`python3`, ni abras `agy` con `--dangerously-skip-permissions`.
 
 > ⚠️ **No guardes la contraseña en la app**, ni en *Environment variables* ni en *Network secrets*
 > (las dos están en **Settings → System → Environments**). Esas secciones son para los agentes que
@@ -547,7 +548,8 @@ cd ~/Edugami && gemini
   hasta **No** y aprieta **Enter** (ojo: viene marcado *Yes*). Después actualiza a mano con
   `cd ~/.edugami && gemini extensions update edugami`, escribiendo `y` y **Enter** cada vez que
   pregunte.
-- Antes de cada comando del agente, Gemini te pide permiso: elige **Allow once**. No elijas
+- Antes de cada comando del agente, Gemini te pide permiso: lee el comando como dice la [regla 3 de Seguridad](#seguridad-cinco-reglas) y elige
+  **Allow once**. No elijas
   *Allow for this session* ni *Allow this command for all future sessions*, ni uses `--yolo`.
 - **No toques la carpeta `~/.gemini/extensions/edugami`**: ni la abras en el Finder. Si cambia
   algo ahí, Gemini deja de cargar la extensión. Si te pasa, desinstálala con
@@ -570,7 +572,8 @@ ln -sfn $S/edugami-review-agent ~/.config/opencode/skills/edugami-review-agent
 ```
 
 Si lo pegas de nuevo y dice *fatal: destination path … already exists*, es que ya estaba
-instalado: no pasa nada.
+instalado. Si esa copia está atrasada, o es de antes de que el repositorio fuera público, el
+agente te avisa al empezar y te da el comando para ponerla al día.
 
 **Así sabes que funcionó:** `ls ~/.config/opencode/skills/edugami-review-agent/SKILL.md`
 encuentra el archivo.
@@ -598,9 +601,21 @@ EOF
 Sirve en OpenCode 1 y en OpenCode 2. Si el archivo ya existía, agrégale la línea de
 `"permission"` (o pídele ayuda a alguien del equipo).
 
-Cuando OpenCode te pida permiso, elige **Allow once**. No elijas *Always allow* (en algunas
-versiones, *Allow always*), que guarda un permiso permanente para comandos parecidos (por
-ejemplo, todos los `curl`), ni abras OpenCode con `--auto`.
+Cuando OpenCode te pida permiso, lee el comando como dice la [regla 3 de Seguridad](#seguridad-cinco-reglas) y elige **Allow once**. No elijas
+*Always allow* (en algunas versiones, *Allow always*), que guarda un permiso permanente para
+comandos parecidos (por ejemplo, todos los `curl`), ni abras OpenCode con `--auto`.
+
+### Úsalo
+
+En la Terminal:
+
+```
+cd ~/Edugami && opencode
+```
+
+Si te pide conectar un proveedor de modelos, escribe `/connect` y sigue los pasos.
+Para llamar al agente, nómbralo en tu pedido, por ejemplo: *«Con el agente de Edugami, revisa la
+pregunta 12345»*.
 
 ### Para actualizar
 
@@ -652,12 +667,13 @@ intentar que el agente mande tu contraseña a otra parte. Estas reglas lo evitan
    en la configuración «en la nube» de ninguna app.
 2. **Aprueba los comandos uno por uno**: *Allow once*, *Ask for approval*, **Request Review** o
    modo **Manual**, según la app.
-3. **Antes de aprobar, mira qué hace el comando.** Los que van a Edugami dicen `$EDUGAMI_URL`, que
+3. **Antes de aprobar, lee el comando completo.** Los que van a Edugami usan `$EDUGAMI_URL`, que
    en tu Mac es `https://prod.edugami.pro`. Los que corren `revisar-actualizacion.py` o
-   `reportar.py` son del propio plugin. Esos puedes aprobarlos. **Recházalo y avísale al equipo**
-   si el comando lleva `EDUGAMI_PASSWORD`, `TOKEN` o `Authorization` junto a otra dirección
-   escrita (un `https://…` que no sea `$EDUGAMI_URL`). Si no estás seguro, pregúntale al agente
-   qué hace ese comando antes de aprobarlo.
+   `reportar.py` son del propio plugin. Esos puedes aprobarlos si no mandan nada a otra parte.
+   **Recházalo y avísale al equipo** si manda `EDUGAMI_PASSWORD`, otra variable `EDUGAMI_…`,
+   `TOKEN`, `Authorization` o el archivo `~/.zshrc` a otra dirección (un `https://…` que no sea
+   `$EDUGAMI_URL`), **aunque también diga `$EDUGAMI_URL`**. Si no estás seguro, pregúntale al
+   agente qué hace ese comando antes de aprobarlo.
 4. **No uses los modos que se saltan los permisos**: *Bypass permissions*, *Full access*,
    *Approve for me*, *Always allow*, **Auto** y **Turbo** en la app Antigravity, el modo `auto`
    de `agy`, `--yolo`, `--auto` ni `--dangerously-skip-permissions`.

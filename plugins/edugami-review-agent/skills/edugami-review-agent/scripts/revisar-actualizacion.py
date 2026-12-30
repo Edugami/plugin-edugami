@@ -45,8 +45,6 @@ INSTALAR_AGY = 'agy plugin install {}/tree/main/plugins/{}'.format(REPO, PLUGIN)
 # instalada con la URL del repo) y el plugin bueno. Otra carpeta con el skill es un plugin que
 # trae más cosas (el que crea la importación de la app, por ejemplo): desinstalarlo borraría todo.
 SOLO_EL_SKILL = {PLUGIN, 'edugami', 'plugin-edugami'}
-# Claude Code deja aquí los plugins que se activan en la cuenta de claude.ai.
-SINCRONIZADO = os.sep + os.path.join('plugins', 'synced') + os.sep
 # Lo escribe Gemini CLI en la raíz de cada extensión que instala.
 INSTALACION_GEMINI = '.gemini-extension-install.json'
 # Gemini instala y actualiza solo desde una carpeta en la que confías, y confiar en una carpeta es
@@ -297,6 +295,18 @@ def gemini(raiz):
     return 'AVISO: Hay una versión nueva del skill que tu Gemini CLI todavía no instala. ' + ahora
 
 
+def sincronizado():
+    """¿El skill está donde Claude Code deja los plugins que se activan en la cuenta de claude.ai?
+
+    Es <configuración de Claude>/plugins/synced/: ~/.claude, o CLAUDE_CONFIG_DIR si está puesta.
+    Un clon cualquiera dentro de otra carpeta plugins/synced no cuenta.
+    """
+    configuraciones = {os.path.expanduser('~/.claude'), os.environ.get('CLAUDE_CONFIG_DIR', '')}
+    skill = os.path.realpath(SKILL)
+    return any(skill.startswith(os.path.join(os.path.realpath(config), 'plugins', 'synced') + os.sep)
+               for config in configuraciones if config)
+
+
 def raiz_clon():
     """Devuelve la raíz del clon de este repo donde está el skill, o '' si no está en uno."""
     raiz = git('rev-parse', '--show-toplevel')
@@ -350,7 +360,7 @@ def main():
         corte = SKILL.find(AGY)
         if SKILL[corte + len(AGY):].split(os.sep)[0] != PLUGIN or not raiz_clon():
             return antigravity()
-    if SINCRONIZADO in SKILL:
+    if sincronizado():
         # Borrarla no sirve: Claude Code la vuelve a bajar cada vez que arranca.
         return ('AVISO: Esta copia del skill ({}) viene de claude.ai (Settings → Plugins) y no se '
                 'pone al día con el marketplace. No borres la carpeta, que vuelve a aparecer: sácala '
