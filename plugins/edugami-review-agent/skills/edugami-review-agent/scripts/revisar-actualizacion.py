@@ -79,7 +79,8 @@ def claude(raiz):
     if ajuste.get('autoUpdate', marketplace.get('autoUpdate', False)):
         return 'OK: Claude Code actualiza el plugin solo.'
     return ('AVISO: Tu plugin no se actualiza solo. Actívalo una vez en `/plugin` → Marketplaces → '
-            '`edugami` → Enable auto-update. Para ponerte al día ahora: '
+            '`edugami` → Turn on auto-update (o Enable auto-update, en versiones anteriores). '
+            'Para ponerte al día ahora: '
             '`claude plugin marketplace update edugami`, después '
             '`claude plugin update edugami-review-agent@edugami`, y reinicia Claude Code '
             '(o `/reload-plugins`).')
