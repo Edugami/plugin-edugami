@@ -14,6 +14,8 @@ Cómo llegó el skill se sabe por dónde está este archivo:
 - en una extensión de Gemini CLI (~/.gemini/extensions/<nombre>/, con
   .gemini-extension-install.json en la raíz)
 - en un clon de git, que es como se instala en OpenCode
+- en lo que Claude Code baja de la cuenta de claude.ai: un plugin activado ahí
+  (~/.claude/plugins/synced/...) o un skill subido ahí (~/.claude/skills/synced/...)
 
 Corre con el python3 que trae macOS (3.9): nada de tomllib. No escribe nada en la carpeta del
 skill ni importa módulos vecinos, que dejarían un __pycache__: Gemini CLI firma los archivos de la
@@ -40,6 +42,10 @@ PLUGIN = 'edugami-review-agent'
 # Antigravity (agy, la app y el IDE) copia los plugins a ~/.gemini/config/plugins/<plugin>/.
 AGY = os.sep + os.path.join('.gemini', 'config', 'plugins') + os.sep
 INSTALAR_AGY = 'agy plugin install {}/tree/main/plugins/{}'.format(REPO, PLUGIN)
+# Las copias de Antigravity que traen solo este skill: la extensión de Gemini CLI (importada, o
+# instalada con la URL del repo) y el plugin bueno. Otra carpeta con el skill es un plugin que
+# trae más cosas (el que crea la importación de la app, por ejemplo): desinstalarlo borraría todo.
+SOLO_EL_SKILL = {PLUGIN, 'edugami', 'plugin-edugami'}
 # Lo escribe Gemini CLI en la raíz de cada extensión que instala.
 INSTALACION_GEMINI = '.gemini-extension-install.json'
 # Gemini instala y actualiza solo desde una carpeta en la que confías, y confiar en una carpeta es
@@ -79,7 +85,8 @@ def claude(raiz):
     if ajuste.get('autoUpdate', marketplace.get('autoUpdate', False)):
         return 'OK: Claude Code actualiza el plugin solo.'
     return ('AVISO: Tu plugin no se actualiza solo. Actívalo una vez en `/plugin` → Marketplaces → '
-            '`edugami` → Enable auto-update. Para ponerte al día ahora: '
+            '`edugami` → Turn on auto-update (o Enable auto-update, en versiones anteriores). '
+            'Para ponerte al día ahora: '
             '`claude plugin marketplace update edugami`, después '
             '`claude plugin update edugami-review-agent@edugami`, y reinicia Claude Code '
             '(o `/reload-plugins`).')
@@ -164,17 +171,22 @@ def antigravity():
     except OSError:
         copias = set()
     copias = sorted(copias | {instalado})
-    sobran = ' y '.join('`agy plugin uninstall {}`'.format(copia) for copia in copias
-                        if copia != PLUGIN)
+
+    def sacar(copia):
+        if copia in SOLO_EL_SKILL:
+            return '`agy plugin uninstall {}`'.format(copia)
+        return ('borra solo la carpeta {} (no desinstales `{}`, que trae más cosas)'
+                .format(os.path.join(plugins, copia, 'skills', os.path.basename(SKILL)), copia))
+    sobran = ' y '.join(sacar(copia) for copia in copias if copia != PLUGIN)
     if len(copias) > 1:
         pasos = sobran if PLUGIN in copias else '{} y después `{}`'.format(sobran, INSTALAR_AGY)
         return ('AVISO: Tienes el skill instalado más de una vez en Antigravity ({}), y puede cargar '
                 'una copia vieja. Deja solo `{}`: {}, y abre una conversación nueva.'
                 .format(', '.join(copias), PLUGIN, pasos))
     if instalado != PLUGIN:
-        return ('AVISO: Tu copia del skill en Antigravity (`{}`) viene de la extensión de Gemini CLI, '
-                'y esa no se pone al día. Reemplázala: {} y después `{}`, y abre una conversación '
-                'nueva.'.format(instalado, sobran, INSTALAR_AGY))
+        return ('AVISO: Tu copia del skill en Antigravity (`{}`) es importada, y esa no se pone al '
+                'día. Reemplázala: {} y después `{}`, y abre una conversación nueva.'
+                .format(instalado, sobran, INSTALAR_AGY))
     instalar = '`{}`'.format(INSTALAR_AGY)
     # Antigravity no guarda de dónde vino el plugin ni de qué commit, y no tiene cómo actualizarlo:
     # se compara archivo por archivo con lo que hay en main. Basta con traer los árboles
@@ -284,6 +296,24 @@ def gemini(raiz):
     return 'AVISO: Hay una versión nueva del skill que tu Gemini CLI todavía no instala. ' + ahora
 
 
+def sincronizado():
+    """¿Claude Code bajó este skill de la cuenta de claude.ai? Devuelve 'plugins', 'skills' o ''.
+
+    Claude Code deja en <configuración>/plugins/synced/ los plugins que se activan en claude.ai, y
+    en <configuración>/skills/synced/ los skills que se suben ahí. La configuración es ~/.claude, o
+    CLAUDE_CONFIG_DIR si está puesta. Un clon cualquiera dentro de otra carpeta synced no cuenta.
+    """
+    configuraciones = {os.path.expanduser('~/.claude'), os.environ.get('CLAUDE_CONFIG_DIR', '')}
+    skill = os.path.realpath(SKILL)
+    for config in configuraciones:
+        for tipo in ('plugins', 'skills'):
+            # realpath de la carpeta synced entera: plugins/ o synced/ pueden ser enlaces.
+            carpeta = os.path.realpath(os.path.join(config, tipo, 'synced')) if config else ''
+            if carpeta and skill.startswith(carpeta + os.sep):
+                return tipo
+    return ''
+
+
 def raiz_clon():
     """Devuelve la raíz del clon de este repo donde está el skill, o '' si no está en uno."""
     raiz = git('rev-parse', '--show-toplevel')
@@ -337,6 +367,19 @@ def main():
         corte = SKILL.find(AGY)
         if SKILL[corte + len(AGY):].split(os.sep)[0] != PLUGIN or not raiz_clon():
             return antigravity()
+    # Borrar una copia sincronizada no sirve: Claude Code la vuelve a bajar cada vez que arranca.
+    sincronizada = sincronizado()
+    if sincronizada == 'plugins':
+        return ('AVISO: Esta copia del skill ({}) viene de claude.ai (Settings → Plugins) y no se '
+                'pone al día con el marketplace. No borres la carpeta, que vuelve a aparecer: sácala '
+                'en claude.ai, abriendo edugami-review-agent en Settings → Plugins y eligiendo '
+                'Remove en su menú. Si no lo tienes instalado en Claude Code, instálalo como dice {}.'
+                .format(SKILL, README))
+    if sincronizada == 'skills':
+        return ('AVISO: Esta copia del skill ({}) es un archivo que subiste a claude.ai (Customize → '
+                'Skills), y no se pone al día nunca. No borres la carpeta, que vuelve a aparecer: '
+                'apágalo o bórralo en claude.ai, en Customize → Skills. Si no lo tienes instalado en '
+                'Claude Code, instálalo como dice {}.'.format(SKILL, README))
     corte = SKILL.find(CACHE)
     if corte == -1:
         raiz = extension_gemini()

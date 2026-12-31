@@ -10,7 +10,9 @@ MCP ni SDK: son `curl` y JSON.
 
 ## Antes de nada
 
-Necesitas tres cosas en el entorno. Si falta alguna, pídesela a la persona y detente.
+Necesitas tres cosas en el entorno. Si falta alguna, dile a la persona cuál falta y que la guarde
+en su computador (no en el chat), cierre la app y abra una sesión nueva; y detente. **Nunca le
+pidas la contraseña en el chat.**
 
 ```bash
 EDUGAMI_URL       # la API: https://prod.edugami.pro, o la que te indique la persona
